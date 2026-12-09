@@ -1,7 +1,7 @@
 # Use DecapBridge PKCE auth (required)
 backend:
   name: git-gateway
-  repo: naveen489/toponepercentile
+  repo: MathuraPriyaR/toponepercentile
   branch: main
   auth_type: pkce
   base_url: https://auth.decapbridge.com
