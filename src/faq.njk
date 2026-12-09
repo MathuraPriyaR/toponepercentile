@@ -1,0 +1,25 @@
+---
+layout: base.njk
+permalink: /faq/
+title: Frequently asked questions
+description: Answers to common questions about batches, doubts, progress reports and admission at Top One Percentile.
+navKey: faq
+eyebrow: FAQ
+heading: Frequently asked questions
+lede: Can't find your answer? Message us on WhatsApp and we'll reply.
+---
+{%- set schemaFaq = faq.faqs -%}
+{% include "page-hero.njk" %}
+<section class="section faq-page">
+  <div class="container narrow">
+    {%- for group, items in faq.faqs | groupby("group") %}
+    <h2 class="faq-group">{{ group or "General" }}</h2>
+    <div class="faq-acc">
+      {%- for f in items %}
+      <details{% if loop.first %} open{% endif %}><summary>{{ f.question }}</summary><div class="faq-a">{{ f.answer }}</div></details>
+      {%- endfor %}
+    </div>
+    {%- endfor %}
+  </div>
+</section>
+{% include "cta-band.njk" %}

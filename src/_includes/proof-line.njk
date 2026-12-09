@@ -1,0 +1,13 @@
+{%- from "icons.njk" import icon -%}
+{%- set pCols = results.colleges | verified -%}
+{%- set pIIT = pCols | findBy("tag", "IIT") -%}
+{%- set pNIT = pCols | findBy("tag", "NIT") -%}
+{%- set pTaught = site.stats | verified | findBy("label", "Students taught") -%}
+{%- if pIIT or pNIT or pTaught %}
+<p class="proof-line{% if proofDark %} proof-line-dark{% endif %}">{{ icon("award", 16) }}
+  {%- set sep = joiner(" · ") %}
+  {%- if pIIT %} {{ sep() }}<strong>{{ pIIT.count }}</strong> IITians{% endif %}
+  {%- if pNIT %} {{ sep() }}<strong>{{ pNIT.count }}</strong> NITians{% endif %}
+  {%- if pTaught %} {{ sep() }}<strong>{{ pTaught.value }}</strong> students taught{% endif %}
+</p>
+{%- endif %}

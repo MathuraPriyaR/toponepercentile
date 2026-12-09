@@ -1,0 +1,50 @@
+---
+layout: base.njk
+permalink: /results/
+title: Results & student stories
+description: Results, colleges and student stories from Top One Percentile's small-batch coaching for JEE, NEET, Boards and Olympiads in Adyar, Chennai.
+navKey: results
+eyebrow: Results
+heading: Real students. Real progress.
+lede: Where our students are today, the results they earned, and their stories in their own words.
+---
+{%- from "icons.njk" import icon -%}
+{% include "page-hero.njk" %}
+
+{%- set improvements = results.improvements | verified -%}
+{%- if improvements.length %}
+<section class="section">
+  <div class="container">
+    <div class="section-head"><p class="eyebrow">Progress</p><h2>How much our students improved</h2></div>
+    <div class="table-wrap">
+      <table class="improve-table">
+        <thead><tr><th>Batch</th><th>Exam</th><th>Students</th><th>When they joined</th><th>Final result</th></tr></thead>
+        <tbody>
+          {%- for i in improvements %}<tr><td>{{ i.batch }}</td><td>{{ i.category }}</td><td>{{ i.students }}</td><td>{{ i.before }}</td><td><strong>{{ i.after }}</strong></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{%- endif %}
+
+{%- set stories = testimonials.testimonials | verified -%}
+{%- if stories.length %}
+<section class="section" id="stories">
+  <div class="container">
+    <div class="section-head"><p class="eyebrow">Student stories</p><h2>In their own words</h2></div>
+    <div class="reviews">
+      {%- for t in stories %}
+      {%- set cat = results.categories | findBy("key", t.category) -%}
+      <figure class="review c-{{ cat.color if cat else 'navy' }}">
+        <span class="review-tag">{{ t.exam }}{% if t.year %} · {{ t.year }}{% endif %}</span>
+        <blockquote>“{{ t.review }}”</blockquote>
+        <figcaption><span class="review-avatar" aria-hidden="true">{{ t.name | first }}</span><span><strong>{{ t.name }}</strong>{{ t.role }}{% if t.now_at %}, now at {{ t.now_at }}{% endif %}</span></figcaption>
+      </figure>
+      {%- endfor %}
+    </div>
+    {%- if results.disclaimer %}<p class="disclaimer">{{ results.disclaimer }}</p>{% endif %}
+  </div>
+</section>
+{%- endif %}
+{% include "cta-band.njk" %}

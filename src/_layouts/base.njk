@@ -1,0 +1,61 @@
+{%- from "icons.njk" import icon -%}
+{%- set pageTitle = (title + " | " + site.name) if title else (site.name + " | Small-batch JEE, NEET & Board coaching in Adyar, Chennai") -%}
+{%- set pageDesc = description or site.description -%}
+{%- set canonical = site.url + page.url -%}
+{%- set wa = contact.whatsapp | digits -%}
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ pageTitle }}</title>
+  <meta name="description" content="{{ pageDesc }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.name }}">
+  <meta property="og:title" content="{{ title or site.name }}">
+  <meta property="og:description" content="{{ pageDesc }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:locale" content="en_IN">
+  <meta name="theme-color" content="#14284b">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/site.css">
+  {%- if site.analytics.plausible_domain %}
+  <script defer data-domain="{{ site.analytics.plausible_domain }}" src="https://plausible.io/js/script.js"></script>
+  {%- endif %}
+  {% include "schema-org.njk" %}
+  {%- block head %}{% endblock %}
+</head>
+<body class="page-{{ pageClass or 'default' }}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  {%- if site.test_series.live %}
+  <div class="announce announce-live" role="region" aria-label="Announcement">
+    <div class="container announce-inner">
+      <p><span class="live-dot" aria-hidden="true"></span> <strong>{{ site.test_series.label }}</strong> {{ site.test_series.text }} <a href="{{ site.test_series.url or '/courses/' }}" data-track="test_series_click">Start now</a></p>
+    </div>
+  </div>
+  {%- endif %}
+
+  {% include "header.njk" %}
+
+  <main id="main">
+    {%- if page.url != "/" %}{% include "admissions-strip.njk" %}{% endif %}
+    {{ content | safe }}
+  </main>
+
+  {% include "footer.njk" %}
+
+  <nav class="mobile-bar" aria-label="Quick contact">
+    <a href="mailto:{{ contact.email }}" data-track="email_click">{{ icon("mail", 20) }}<span>Email</span></a>
+    <a href="https://wa.me/{{ wa }}?text={{ ('Hi, I would like to know more about Top One Percentile coaching.') | urlencode }}" target="_blank" rel="noopener" class="mb-wa" data-track="whatsapp_click">{{ icon("whatsapp", 20) }}<span>WhatsApp</span></a>
+    <a href="/contact/#enquire" class="mb-demo" data-track="demo_cta">{{ icon("calendar", 20) }}<span>Book Demo</span></a>
+  </nav>
+
+  <script src="/assets/js/site.js" defer></script>
+</body>
+</html>

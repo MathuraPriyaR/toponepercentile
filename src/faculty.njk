@@ -1,0 +1,40 @@
+---
+layout: base.njk
+permalink: /faculty/
+title: Faculty
+description: Meet the teachers at Top One Percentile, led by founder and head coach Easwaran Sivasubramanian (BS–MS, IIT Madras).
+navKey: faculty
+eyebrow: Faculty
+heading: The people who will teach your child
+lede: Small batches only work with teachers who care about every student. Here's who you'll be learning from.
+---
+{%- from "icons.njk" import icon -%}
+{% include "page-hero.njk" %}
+<section class="section">
+  <div class="container faculty-list">
+    {%- for t in team.team | published %}
+    <article class="faculty-card" id="{{ t.slug }}">
+      <div class="faculty-photo">
+        {%- if t.photo %}
+        <picture><source srcset="{{ t.photo_webp }}" type="image/webp"><img src="{{ t.photo }}" alt="Portrait of {{ t.name }}" width="600" height="900" loading="lazy"></picture>
+        {%- endif %}
+      </div>
+      <div class="faculty-body">
+        <p class="eyebrow">{{ t.role }}</p>
+        <h2>{{ t.name }}</h2>
+        <ul class="mentor-facts mentor-facts-dark">
+          <li>{{ icon("cap", 20) }} {{ t.qualification }}</li>
+          {%- if t.experience %}<li>{{ icon("award", 20) }} {{ t.experience }} of teaching</li>{% endif %}
+          {%- if t.classes %}<li>{{ icon("users", 20) }} Teaches {{ t.classes }}</li>{% endif %}
+        </ul>
+        {%- if t.subjects.length %}<ul class="tags">{% for s in t.subjects %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+        {%- if t.bio %}<div class="prose">{{ t.bio | paras | safe }}</div>{% endif %}
+        {%- if t.philosophy %}<blockquote class="pull">{{ t.philosophy }}</blockquote>{% endif %}
+        {%- if loop.first %}{% include "mentor-talks.njk" %}{% endif %}
+        {%- if t.video_url %}<p><a href="{{ t.video_url }}" class="link-arrow" target="_blank" rel="noopener">Watch a short introduction {{ icon("external", 16) }}</a></p>{% endif %}
+      </div>
+    </article>
+    {%- endfor %}
+  </div>
+</section>
+{% include "cta-band.njk" %}

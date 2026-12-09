@@ -28,142 +28,306 @@ media_folder: "assets/images/uploads"
 public_folder: "/assets/images/uploads"
 
 collections:
-  - name: "contact"
-    label: "Contact Info"
+  - name: "settings"
+    label: "Site settings"
     files:
-      - file: "content/contact.json"
-        label: "Contact Info"
-        name: "contact"
+      - file: "content/site.json"
+        label: "Admissions, batch size & announcement"
+        name: "site"
         format: "json"
         fields:
-          - {label: "Address", name: "address", widget: "text"}
-          - {label: "Phone Number", name: "phone", widget: "string"}
-          - {label: "WhatsApp Number (digits only with country code)", name: "whatsapp", widget: "string"}
-          - {label: "Email", name: "email", widget: "string"}
-          - {label: "Working Hours", name: "working_hours", widget: "string"}
-          - {label: "Google Maps Embed URL", name: "map_url", widget: "string", required: false}
-
-  - name: "homepage"
-    label: "Homepage"
-    files:
-      - file: "content/homepage.json"
-        label: "Homepage Settings"
-        name: "homepage"
-        format: "json"
-        fields:
-          - label: "Hero Section"
-            name: "hero"
+          - {label: "Institute name", name: "name", widget: "string"}
+          - {label: "Short name", name: "short_name", widget: "string"}
+          - {label: "Website URL", name: "url", widget: "string"}
+          - {label: "Tagline", name: "tagline", widget: "string"}
+          - {label: "Why TOP (under 8 words, shown in the hero)", name: "why_top", widget: "string"}
+          - label: "Test Series"
+            name: "test_series"
             widget: "object"
             fields:
+              - {label: "LIVE (turns on the blinking badge on the home page)", name: "live", widget: "boolean", default: false}
+              - {label: "Badge text", name: "label", widget: "string"}
+              - {label: "Short description", name: "text", widget: "string"}
+              - {label: "Link to test series", name: "url", widget: "string", required: false}
+          - label: "Demo class video"
+            name: "demo_video"
+            widget: "object"
+            fields:
+              - {label: "YouTube link (empty = hidden)", name: "url", widget: "string", required: false}
               - {label: "Title", name: "title", widget: "string"}
-              - {label: "Subtitle", name: "subtitle", widget: "text"}
-              - {label: "CTA Button Text", name: "cta_text", widget: "string"}
-              - {label: "CTA Button URL", name: "cta_url", widget: "string"}
-          - label: "Statistics"
+              - {label: "Caption", name: "caption", widget: "string"}
+          - {label: "Default SEO description", name: "description", widget: "text"}
+          - {label: "Academic year (e.g. 2026–27)", name: "academic_year", widget: "string", required: false}
+          - {label: "Admissions status", name: "admissions_status", widget: "select", options: ["open", "waitlist", "closed"]}
+          - {label: "Next batch starts (e.g. April 2027)", name: "next_batch_start", widget: "string", required: false}
+          - {label: "We reply within (e.g. 12 hours)", name: "reply_time", widget: "string"}
+          - {label: "Seats left (leave empty to hide)", name: "seats_left", widget: "string", required: false}
+          - {label: "Maximum students per batch (leave empty to hide)", name: "max_batch_size", widget: "string", required: false}
+          - label: "Announcement bar"
+            name: "announcement"
+            widget: "object"
+            fields:
+              - {label: "Show", name: "show", widget: "boolean", default: true}
+              - {label: "Extra text (optional, shown after the admissions line)", name: "text", widget: "string", required: false}
+              - {label: "Link text", name: "link_text", widget: "string", required: false}
+              - {label: "Link URL", name: "link_url", widget: "string", required: false}
+          - label: "Proof numbers (only ticked 'Verified' numbers are shown)"
             name: "stats"
             widget: "list"
             fields:
               - {label: "Value", name: "value", widget: "string"}
               - {label: "Label", name: "label", widget: "string"}
-          - label: "Why Choose Us Cards"
-            name: "why_choose_us"
-            widget: "list"
+              - {label: "Verified (we can document this)", name: "verified", widget: "boolean", default: false}
+              - {label: "Show in the home page top section", name: "hero", widget: "boolean", default: false}
+          - label: "Analytics"
+            name: "analytics"
+            widget: "object"
             fields:
-              - {label: "Icon (Emoji)", name: "icon", widget: "string"}
-              - {label: "Title", name: "title", widget: "string"}
-              - {label: "Description", name: "description", widget: "text"}
+              - {label: "Plausible domain (empty = off)", name: "plausible_domain", widget: "string", required: false}
+          - label: "Hiring (Teach with TOP page)"
+            name: "hiring"
+            widget: "object"
+            fields:
+              - {label: "Show page link", name: "show", widget: "boolean", default: true}
+              - {label: "Subjects currently hiring for", name: "subjects", widget: "string", required: false}
+
+      - file: "content/contact.json"
+        label: "Contact info"
+        name: "contact"
+        format: "json"
+        fields:
+          - {label: "Full address (shown on site)", name: "address", widget: "text"}
+          - {label: "Street", name: "street", widget: "string"}
+          - {label: "Locality", name: "locality", widget: "string"}
+          - {label: "City", name: "city", widget: "string"}
+          - {label: "State", name: "region", widget: "string"}
+          - {label: "PIN code", name: "postal_code", widget: "string"}
+          - {label: "Phone number", name: "phone", widget: "string"}
+          - {label: "WhatsApp number (digits only, with country code)", name: "whatsapp", widget: "string"}
+          - {label: "Email", name: "email", widget: "string"}
+          - {label: "Working hours", name: "working_hours", widget: "string"}
+          - {label: "Google Maps embed URL", name: "map_url", widget: "string", required: false}
+          - {label: "Google Maps pin link", name: "map_link", widget: "string", required: false}
+          - label: "Social links"
+            name: "social"
+            widget: "object"
+            fields:
+              - {label: "Instagram", name: "instagram", widget: "string", required: false}
+              - {label: "YouTube", name: "youtube", widget: "string", required: false}
+              - {label: "Facebook", name: "facebook", widget: "string", required: false}
 
   - name: "about"
-    label: "About Section"
+    label: "About: mission & vision"
     files:
       - file: "content/about.json"
-        label: "About Settings"
+        label: "Mission & vision"
         name: "about"
         format: "json"
         fields:
-          - {label: "Heading", name: "heading", widget: "string"}
-          - {label: "Description", name: "description", widget: "text"}
-          - {label: "Mission", name: "mission", widget: "text"}
-          - {label: "Vision", name: "vision", widget: "text"}
+          - {label: "Our Mission", name: "mission", widget: "text"}
+          - {label: "Our Vision", name: "vision", widget: "text"}
 
-  - name: "faculty"
-    label: "Faculty Profile"
+  - name: "courses"
+    label: "Courses"
     files:
-      - file: "content/faculty.json"
-        label: "Faculty Details"
-        name: "faculty"
+      - file: "content/courses.json"
+        label: "Courses"
+        name: "courses"
         format: "json"
         fields:
-          - {label: "Name", name: "name", widget: "string"}
-          - {label: "Designation", name: "designation", widget: "string"}
-          - {label: "Qualification", name: "qualification", widget: "string"}
-          - {label: "Experience", name: "experience", widget: "string"}
-          - {label: "Photo", name: "photo", widget: "image", required: false}
-          - label: "Expertise Tags"
-            name: "expertise"
+          - label: "Courses"
+            name: "courses"
             widget: "list"
-            field: {label: "Tag", name: "tag", widget: "string"}
-          - {label: "Biography", name: "biography", widget: "text"}
-          - {label: "Teaching Philosophy", name: "philosophy", widget: "text"}
-          - label: "Achievements"
-            name: "achievements"
-            widget: "list"
-            field: {label: "Achievement", name: "item", widget: "string"}
-
-  - name: "programs"
-    label: "Programs"
-    files:
-      - file: "content/programs.json"
-        label: "Programs List"
-        name: "programs"
-        format: "json"
-        fields:
-          - label: "Programs"
-            name: "programs"
-            widget: "list"
+            summary: "{{fields.title}}"
             fields:
-              - {label: "ID (lowercase, no spaces)", name: "id", widget: "string"}
+              - {label: "Published", name: "published", widget: "boolean", default: true}
+              - {label: "Page address (lowercase, no spaces, e.g. jee)", name: "slug", widget: "string"}
+              - {label: "Family (e.g. Engineering entrance)", name: "family", widget: "string"}
+              - {label: "Icon", name: "icon", widget: "select", options: ["atom", "leaf", "clipboard", "compass", "book", "target", "layers", "award", "cap"]}
               - {label: "Title", name: "title", widget: "string"}
-              - {label: "Icon (Emoji)", name: "icon", widget: "string"}
+              - {label: "Short card title", name: "card_title", widget: "string"}
+              - {label: "Who it's for", name: "audience", widget: "string"}
+              - {label: "One-line summary", name: "summary", widget: "text"}
               - {label: "Description", name: "description", widget: "text"}
               - {label: "Eligibility", name: "eligibility", widget: "text"}
-              - label: "Features"
-                name: "features"
+              - {label: "Subjects", name: "subjects", widget: "list", field: {label: "Subject", name: "subject", widget: "string"}}
+              - {label: "Coming soon (shown with a badge)", name: "coming_soon", widget: "list", required: false, field: {label: "Item", name: "item", widget: "string"}}
+              - {label: "What is covered", name: "highlights", widget: "list", field: {label: "Item", name: "item", widget: "string"}}
+              - {label: "Mode (e.g. In person, Adyar / Online)", name: "mode", widget: "string", required: false}
+              - {label: "Timings", name: "timings", widget: "string", required: false}
+              - {label: "Batch size (overrides site default)", name: "batch_size", widget: "string", required: false}
+              - {label: "Duration", name: "duration", widget: "string", required: false}
+              - {label: "Test schedule", name: "tests", widget: "string", required: false}
+              - {label: "Results category shown on this page", name: "results_category", widget: "select", options: ["JEE", "NEET", "CBSE", "NTSE"], required: false}
+              - {label: "Faculty (slugs from Faculty list)", name: "faculty", widget: "list", field: {label: "Slug", name: "slug", widget: "string"}}
+              - label: "Course FAQs"
+                name: "faqs"
                 widget: "list"
+                required: false
                 fields:
-                  - {label: "Icon (Emoji)", name: "icon", widget: "string"}
-                  - {label: "Title", name: "title", widget: "string"}
-              - {label: "CTA Button Text", name: "cta_text", widget: "string", default: "Enquire Now"}
+                  - {label: "Question", name: "question", widget: "string"}
+                  - {label: "Answer", name: "answer", widget: "text"}
 
-  - name: "testimonials"
-    label: "Testimonials"
+  - name: "people"
+    label: "Faculty"
     files:
+      - file: "content/team.json"
+        label: "Faculty"
+        name: "team"
+        format: "json"
+        fields:
+          - label: "Teachers"
+            name: "team"
+            widget: "list"
+            summary: "{{fields.name}}"
+            fields:
+              - {label: "Published", name: "published", widget: "boolean", default: true}
+              - {label: "Slug (lowercase-with-dashes)", name: "slug", widget: "string"}
+              - {label: "Name", name: "name", widget: "string"}
+              - {label: "Role", name: "role", widget: "string"}
+              - {label: "Short credential (e.g. IIT Madras (BS–MS))", name: "credential", widget: "string"}
+              - {label: "Full qualification", name: "qualification", widget: "string"}
+              - {label: "Teaching experience (e.g. 8 years)", name: "experience", widget: "string", required: false}
+              - {label: "Photo", name: "photo", widget: "image", required: false}
+              - {label: "Photo (WebP, optional)", name: "photo_webp", widget: "image", required: false}
+              - {label: "Subjects", name: "subjects", widget: "list", required: false, field: {label: "Subject", name: "subject", widget: "string"}}
+              - {label: "Classes taught", name: "classes", widget: "string", required: false}
+              - {label: "Bio", name: "bio", widget: "text", required: false}
+              - {label: "Teaching philosophy", name: "philosophy", widget: "text", required: false}
+              - {label: "Intro video URL", name: "video_url", widget: "string", required: false}
+
+  - name: "method"
+    label: "Our Method"
+    files:
+      - file: "content/method.json"
+        label: "Method & parents"
+        name: "method"
+        format: "json"
+        fields:
+          - {label: "Intro", name: "intro", widget: "text"}
+          - label: "Steps"
+            name: "steps"
+            widget: "list"
+            fields:
+              - {label: "Icon", name: "icon", widget: "select", options: ["target", "book", "pencil", "clipboard", "users", "chart", "message"]}
+              - {label: "Title", name: "title", widget: "string"}
+              - {label: "Short line (home page)", name: "short", widget: "string", required: false}
+              - {label: "Text", name: "text", widget: "text"}
+          - {label: "Parents section heading", name: "parents_heading", widget: "string", required: false}
+          - {label: "Parents section intro", name: "parents_intro", widget: "string", required: false}
+          - label: "Meet the IITians highlight"
+            name: "mentor_talks"
+            widget: "object"
+            fields:
+              - {label: "Show", name: "show", widget: "boolean", default: true}
+              - {label: "Title", name: "title", widget: "string"}
+              - {label: "Text", name: "text", widget: "text"}
+          - label: "A week at TOP (leave empty to hide)"
+            name: "week"
+            widget: "list"
+            required: false
+            fields:
+              - {label: "Day", name: "day", widget: "string"}
+              - {label: "What happens", name: "text", widget: "string"}
+          - label: "For parents"
+            name: "parents"
+            widget: "list"
+            fields:
+              - {label: "Icon", name: "icon", widget: "select", options: ["chart", "users", "message", "shield", "calendar"]}
+              - {label: "Title", name: "title", widget: "string"}
+              - {label: "Text", name: "text", widget: "text"}
+
+  - name: "proof"
+    label: "Results & testimonials"
+    files:
+      - file: "content/results.json"
+        label: "Results (exam-wise)"
+        name: "results"
+        format: "json"
+        fields:
+          - {label: "Disclaimer", name: "disclaimer", widget: "text"}
+          - label: "Exam categories"
+            name: "categories"
+            widget: "list"
+            fields:
+              - {label: "Key", name: "key", widget: "string"}
+              - {label: "Label", name: "label", widget: "string"}
+              - {label: "Colour", name: "color", widget: "select", options: ["orange", "green", "yellow", "blue", "navy"]}
+          - label: "Student results (only ticked 'Consent received' are shown)"
+            name: "results"
+            widget: "list"
+            summary: "{{fields.name}} – {{fields.exam}} {{fields.year}}"
+            fields:
+              - {label: "Consent received", name: "verified", widget: "boolean", default: false}
+              - {label: "JEE cracker", name: "jee_cracker", widget: "boolean", default: false}
+              - {label: "Category", name: "category", widget: "select", options: ["JEE", "NEET", "CBSE", "NTSE"]}
+              - {label: "Student name", name: "name", widget: "string"}
+              - {label: "Exam", name: "exam", widget: "string"}
+              - {label: "Year", name: "year", widget: "string"}
+              - {label: "Score / rank / outcome", name: "score", widget: "string"}
+              - {label: "Score when they joined TOP", name: "before", widget: "string", required: false}
+              - {label: "Final score", name: "after", widget: "string", required: false}
+              - {label: "Now studying at", name: "now_at", widget: "string", required: false}
+              - {label: "TOP course taken", name: "course", widget: "string", required: false}
+              - {label: "How long with TOP", name: "duration", widget: "string", required: false}
+              - {label: "Photo", name: "photo", widget: "image", required: false}
+          - label: "Batch improvements (e.g. average 62% at joining → 88% in boards)"
+            name: "improvements"
+            widget: "list"
+            required: false
+            fields:
+              - {label: "Show", name: "verified", widget: "boolean", default: false}
+              - {label: "Category", name: "category", widget: "select", options: ["JEE", "NEET", "CBSE", "NTSE"]}
+              - {label: "Batch (e.g. Class 12, 2025)", name: "batch", widget: "string"}
+              - {label: "When they joined", name: "before", widget: "string"}
+              - {label: "Final result", name: "after", widget: "string"}
+              - {label: "Number of students", name: "students", widget: "string", required: false}
+          - label: "Where past students study today"
+            name: "colleges"
+            widget: "list"
+            required: false
+            fields:
+              - {label: "Show", name: "verified", widget: "boolean", default: false}
+              - {label: "College / university", name: "name", widget: "string"}
+              - {label: "Short label (e.g. IITians)", name: "label", widget: "string", required: false}
+              - {label: "Number of students", name: "count", widget: "string", required: false}
+              - {label: "Also show on course page", name: "course", widget: "select", required: false, options: [{label: "None", value: ""}, {label: "JEE", value: "jee"}, {label: "NEET", value: "neet"}, {label: "Boards", value: "boards"}, {label: "Olympiad Foundation", value: "foundation"}]}
       - file: "content/testimonials.json"
-        label: "Testimonials List"
+        label: "Testimonials"
         name: "testimonials"
         format: "json"
         fields:
-          - label: "Testimonials"
+          - label: "Testimonials (only ticked 'Consent received' are shown)"
             name: "testimonials"
             widget: "list"
+            summary: "{{fields.name}}"
             fields:
-              - {label: "Student Name", name: "name", widget: "string"}
-              - {label: "Exam / Batch", name: "exam", widget: "string"}
+              - {label: "Consent received (written)", name: "verified", widget: "boolean", default: false}
+              - {label: "Feature in the home page hero", name: "featured", widget: "boolean", default: false}
+              - {label: "Category", name: "category", widget: "select", options: ["JEE", "NEET", "CBSE", "NTSE", "Other"]}
+              - {label: "Name", name: "name", widget: "string"}
+              - {label: "Student or Parent", name: "role", widget: "select", options: ["Student", "Parent"]}
+              - {label: "Exam / class", name: "exam", widget: "string"}
               - {label: "Year", name: "year", widget: "string"}
-              - {label: "Rating (1–5)", name: "rating", widget: "number", value_type: "int", min: 1, max: 5, default: 5}
+              - {label: "TOP course", name: "course", widget: "string", required: false}
+              - {label: "Now studying at", name: "now_at", widget: "string", required: false}
               - {label: "Review", name: "review", widget: "text"}
+              - {label: "Photo", name: "photo", widget: "image", required: false}
 
   - name: "faq"
     label: "FAQ"
     files:
       - file: "content/faq.json"
-        label: "FAQ List"
+        label: "FAQ list"
         name: "faqs"
         format: "json"
         fields:
           - label: "FAQs"
             name: "faqs"
             widget: "list"
+            summary: "{{fields.question}}"
             fields:
+              - {label: "Group", name: "group", widget: "select", options: ["Admission", "Batches", "Doubts", "Parents", "Tests", "Safety"]}
+              - {label: "Show on home page", name: "home", widget: "boolean", default: false}
               - {label: "Question", name: "question", widget: "string"}
               - {label: "Answer", name: "answer", widget: "text"}

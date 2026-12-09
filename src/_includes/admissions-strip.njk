@@ -1,0 +1,9 @@
+{%- if site.announcement.show and site.next_batch_start %}
+<div class="admit-strip" role="region" aria-label="Admissions">
+  <div class="container admit-strip-inner">
+    <span class="admit-dot" aria-hidden="true"></span>
+    <span><strong>Next admissions for {{ site.next_batch_start }} are open now.</strong>{% if site.announcement.text %} {{ site.announcement.text }}{% endif %}{% if site.seats_left %} {{ site.seats_left }} seats left.{% endif %}</span>
+    {%- if site.announcement.link_url %}<a href="{{ site.announcement.link_url }}" data-track="announce_click">{{ site.announcement.link_text or "Book a free demo" }} &rarr;</a>{% endif %}
+  </div>
+</div>
+{%- endif %}

@@ -1,0 +1,39 @@
+---
+layout: base.njk
+permalink: /resources/
+title: Resources & exam updates
+description: Exam updates and official links for JEE Main, JEE Advanced, NEET UG and board exams, from Top One Percentile.
+navKey: resources
+eyebrow: Resources
+heading: Exam updates & useful links
+lede: Always check official notifications for dates and rules. These are the sources we follow.
+---
+{%- from "icons.njk" import icon -%}
+{% include "page-hero.njk" %}
+<section class="section">
+  <div class="container">
+    <div class="grid-3">
+      <article class="card resource">
+        <h2 class="h4">JEE Main</h2>
+        <p>Conducted by the National Testing Agency (NTA) as a computer-based test, usually in two sessions.</p>
+        <a class="link-arrow" href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener">Official JEE Main site {{ icon("external", 16) }}</a>
+      </article>
+      <article class="card resource">
+        <h2 class="h4">JEE Advanced</h2>
+        <p>For students who qualify through JEE Main. Organised by one of the IITs each year.</p>
+        <a class="link-arrow" href="https://jeeadv.ac.in/" target="_blank" rel="noopener">Official JEE Advanced site {{ icon("external", 16) }}</a>
+      </article>
+      <article class="card resource">
+        <h2 class="h4">NEET UG</h2>
+        <p>The national medical entrance exam, conducted by NTA. Check the latest notice for the exam mode and pattern.</p>
+        <a class="link-arrow" href="https://neet.nta.nic.in/" target="_blank" rel="noopener">Official NEET UG site {{ icon("external", 16) }}</a>
+      </article>
+    </div>
+    <div class="card coming">
+      <span class="badge">Coming soon</span>
+      <h2 class="h4">Free sample questions & a mini diagnostic test</h2>
+      <p>Chapter-wise practice questions with worked solutions for Physics, Chemistry, Maths and Biology, plus a short diagnostic that shows your child's strong and weak topics.</p>
+    </div>
+  </div>
+</section>
+{% include "cta-band.njk" %}

@@ -1,0 +1,40 @@
+{%- from "icons.njk" import icon -%}
+{#- WhatsApp-only lead form. Set `preselect` to a course slug before including. -#}
+<form class="enquiry-form" data-wa-form data-wa-number="{{ contact.whatsapp | digits }}" novalidate>
+  <div class="field">
+    <label for="ef-name-{{ formId or 'main' }}">Parent's name <span aria-hidden="true">*</span></label>
+    <input id="ef-name-{{ formId or 'main' }}" name="parent" type="text" autocomplete="name" required>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="ef-class-{{ formId or 'main' }}">Student's class <span aria-hidden="true">*</span></label>
+      <select id="ef-class-{{ formId or 'main' }}" name="class" required>
+        <option value="">Select</option>
+        <option>Class 9</option><option>Class 10</option>
+        <option>Class 11</option><option>Class 12</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ef-course-{{ formId or 'main' }}">Course</label>
+      <select id="ef-course-{{ formId or 'main' }}" name="course">
+        <option value="">Not sure yet</option>
+        {%- for c in courses.courses | published %}
+        <option value="{{ c.title }}"{% if preselect == c.slug %} selected{% endif %}>{{ c.title }}</option>
+        {%- endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label for="ef-mode-{{ formId or 'main' }}">Preferred mode</label>
+    <select id="ef-mode-{{ formId or 'main' }}" name="mode">
+      <option value="">No preference</option><option>In person (Adyar)</option><option>Online</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="ef-msg-{{ formId or 'main' }}">Anything we should know? <span class="optional">(optional)</span></label>
+    <textarea id="ef-msg-{{ formId or 'main' }}" name="message" rows="3"></textarea>
+  </div>
+  <p class="form-error" role="alert" hidden data-form-error>Please fill in your name and the student's class.</p>
+  <button type="submit" class="btn btn-wa btn-block" data-track="enquiry_click">{{ icon("whatsapp", 20) }} Send on WhatsApp</button>
+  <p class="form-note">This opens WhatsApp with your details filled in. Just press send. We reply within {{ site.reply_time }}. Prefer email? Write to <a href="mailto:{{ contact.email }}" data-track="email_click">{{ contact.email }}</a>.</p>
+</form>

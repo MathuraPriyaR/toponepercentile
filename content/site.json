@@ -1,0 +1,64 @@
+{
+  "name": "Top One Percentile",
+  "short_name": "TOP",
+  "url": "https://toponepercentile.com",
+  "tagline": "Small batches. Big attention. Stronger learning.",
+  "description": "Small-batch coaching for JEE, NEET, Board exams and Foundation in Adyar, Chennai. Founded by an IIT Madras graduate. Every student is known, tracked and supported.",
+  "academic_year": "",
+  "admissions_status": "open",
+  "next_batch_start": "April 2027",
+  "seats_left": "",
+  "announcement": {
+    "show": true,
+    "text": "",
+    "link_text": "Book a free demo",
+    "link_url": "/contact/"
+  },
+  "stats": [
+    {
+      "value": "500+",
+      "label": "Students taught",
+      "verified": true,
+      "hero": false
+    },
+    {
+      "value": "9+",
+      "label": "Years of teaching",
+      "verified": true,
+      "hero": true
+    },
+    {
+      "value": "6",
+      "label": "Tests a year, each with a PTM",
+      "verified": true,
+      "hero": false
+    },
+    {
+      "value": "12 hrs",
+      "label": "To reply to every enquiry",
+      "verified": true,
+      "hero": false
+    }
+  ],
+  "analytics": {
+    "plausible_domain": ""
+  },
+  "hiring": {
+    "show": false,
+    "subjects": ""
+  },
+  "why_top": "Every student known. Every gap fixed.",
+  "test_series": {
+    "live": false,
+    "label": "Test Series is LIVE",
+    "text": "JEE & NEET mock tests with instant results and topic-wise reports.",
+    "url": ""
+  },
+  "demo_video": {
+    "url": "",
+    "title": "Watch a TOP class in action",
+    "caption": "A short clip from a real small-batch class."
+  },
+  "max_batch_size": "10",
+  "reply_time": "12 hours"
+}

@@ -1,0 +1,228 @@
+---
+layout: base.njk
+permalink: /
+pageClass: home
+navKey: home
+---
+{%- from "icons.njk" import icon -%}
+{%- set founder = team.team | findBy("slug", "easwaran-sivasubramanian") -%}
+{%- set stats = site.stats | verified -%}
+{%- set homeFaqs = faq.faqs | selectattr("home") -%}
+{%- set allReviews = testimonials.testimonials | verified -%}
+{%- set ts = site.test_series -%}
+
+{# 0. Test Series strip (coming soon). When it goes live, the site-wide live banner takes over. #}
+{%- if not ts.live %}
+<div class="ts-top">
+  <div class="container ts-top-inner">
+    <span class="ts-top-new">New</span>
+    <span class="ts-top-text"><span class="ts-top-ico">{{ icon("layers", 24) }}</span><span class="ts-top-copy"><strong class="ts-top-title">Test Series</strong><span class="ts-top-desc">{{ ts.text }}</span></span></span>
+    <span class="ts-top-soon">Coming soon</span>
+    <a class="ts-top-link" href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ 'Hi, please let me know when the TOP Test Series launches.' | urlencode }}" target="_blank" rel="noopener" data-track="test_series_notify">{{ icon("whatsapp", 16) }} Notify me</a>
+  </div>
+</div>
+{%- endif %}
+
+{% include "admissions-strip.njk" %}
+
+{# 1. Hero: one-line "why TOP" + featured review (founder photo appears once, further down) #}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      {%- if ts.live %}
+      <a href="{{ ts.url or '/courses/' }}" class="live-pill" data-track="test_series_click"><span class="live-dot" aria-hidden="true"></span>{{ ts.label }}</a>
+      {%- endif %}
+      <div class="hero-tags">
+        <ul class="hero-courses" aria-label="Courses">
+          <li class="c-orange"><a href="/courses/jee/">JEE</a></li><li class="c-green"><a href="/courses/neet/">NEET</a></li><li class="c-yellow"><a href="/courses/boards/">Boards</a></li><li class="c-blue"><a href="/courses/foundation/">Olympiads</a></li>
+        </ul>
+        <span class="hero-loc">{{ icon("pin", 18) }} Adyar, Chennai</span>
+      </div>
+      <h1>Small batches.<br>Big attention.<br><span class="accent">Stronger learning.</span></h1>
+      <ul class="hero-chips">
+        {%- if site.max_batch_size %}<li><strong>{{ site.max_batch_size }}</strong> students max per batch</li>{% endif %}
+        {%- for s in stats | selectattr("hero") %}<li><strong>{{ s.value }}</strong> {{ s.label | lower }}</li>{% endfor %}
+      </ul>
+      <div class="hero-actions">
+        <a href="/contact/#enquire" class="btn btn-gold btn-lg" data-track="demo_cta">Book a Free Demo</a>
+        {%- if site.demo_video.url %}
+        <a href="#demo-video" class="btn btn-ghost-light btn-lg">{{ icon("play", 20) }} Watch a class</a>
+        {%- else %}
+        <a href="/courses/" class="btn btn-ghost-light btn-lg">Explore Courses</a>
+        {%- endif %}
+      </div>
+      {% include "proof-line.njk" %}
+    </div>
+    {%- if allReviews.length %}
+    <div class="review-carousel" data-carousel aria-roledescription="carousel" aria-label="Student reviews">
+      <div class="rc-track" aria-live="polite">
+        {%- for t in allReviews %}
+        <figure class="hero-review rc-slide{% if loop.first %} is-active{% endif %}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ allReviews.length }}"{% if not loop.first %} aria-hidden="true"{% endif %} data-slide>
+          <span class="hero-review-tag">{{ icon("award", 18) }} {{ t.exam }} · {{ t.year }}</span>
+          <blockquote>“{{ t.review }}”</blockquote>
+          <figcaption><span class="review-avatar" aria-hidden="true">{{ t.name | first }}</span><span><strong>{{ t.name }}</strong>{{ t.role }}{% if t.now_at %}, now at {{ t.now_at }}{% endif %}</span></figcaption>
+        </figure>
+        {%- endfor %}
+      </div>
+      {%- if allReviews.length > 1 %}
+      <div class="rc-controls">
+        <button type="button" class="rc-btn" data-prev aria-label="Previous review">{{ icon("arrow", 18) }}</button>
+        <div class="rc-dots">
+          {%- for t in allReviews %}<button type="button" class="rc-dot{% if loop.first %} is-active{% endif %}" data-dot="{{ loop.index0 }}" aria-label="Show review {{ loop.index }}"></button>{% endfor %}
+        </div>
+        <button type="button" class="rc-btn" data-next aria-label="Next review">{{ icon("arrow", 18) }}</button>
+      </div>
+      {%- endif %}
+    </div>
+    {%- endif %}
+  </div>
+</section>
+
+{# 2. Results: first thing after the hero #}
+{% include "home-results.njk" %}
+
+{# 3. Courses: highlighted right after results #}
+<section class="section courses-band" id="courses" aria-labelledby="courses-title">
+  <div class="container">
+    <div class="cb-head">
+      <div>
+        <h2 id="courses-title">Courses we teach</h2>
+      </div>
+      <p class="cb-sub">Every course runs in batches of at most {{ site.max_batch_size }}, in person at Adyar or online.</p>
+    </div>
+    <div class="cb-grid">
+      {%- for c in courses.courses | published %}
+      <a href="/courses/{{ c.slug }}/" class="course-tile c-{{ ['orange','green','yellow','blue'][loop.index0 % 4] }}">
+        <div class="ct-top">
+          <span class="ct-icon">{{ icon(c.icon, 24) }}</span>
+          <span class="ct-class">{{ c.audience | replace(" (CBSE / ICSE / State Board)", "") }}</span>
+        </div>
+        <span class="ct-family">{{ c.family }}</span>
+        <h3>{{ c.card_title or c.title }}</h3>
+        <ul class="ct-subjects">{% for sub in c.subjects %}<li>{{ sub }}</li>{% endfor %}</ul>
+        <ul class="ct-points">
+          {%- for h in c.highlights %}{% if loop.index <= 3 %}<li>{{ icon("check", 16) }} {{ h }}</li>{% endif %}{% endfor %}
+        </ul>
+        {%- for cs in c.coming_soon %}<span class="soon-line"><span class="badge badge-orange">Coming soon</span> {{ cs | replace(" (National Standard Examination in Junior Science) preparation", "") }}</span>{% endfor %}
+        <span class="ct-link">View course {{ icon("arrow", 18) }}</span>
+      </a>
+      {%- endfor %}
+    </div>
+    {%- if ts.live %}
+    <a href="{{ ts.url or '/courses/' }}" class="ts-strip ts-live" data-track="test_series_click">
+      <span class="new-badge">New</span>
+      <span class="ct-icon">{{ icon("layers", 22) }}</span>
+      <span><strong>Test Series</strong> <span class="ts-top-desc">{{ ts.text }}</span></span>
+      <span class="live-pill live-pill-sm"><span class="live-dot" aria-hidden="true"></span>Live now</span>
+    </a>
+    {%- else %}
+    <div class="ts-strip">
+      <span class="new-badge">New</span>
+      <span class="ct-icon">{{ icon("layers", 22) }}</span>
+      <span><strong>Test Series</strong> <span class="ts-top-desc">{{ ts.text }}</span></span>
+      <span class="badge">Coming soon</span>
+    </div>
+    {%- endif %}
+  </div>
+</section>
+
+{# 4. Why small batches + how TOP works, in one compact section #}
+<section class="section why-how">
+  <div class="container">
+    <div class="wh-grid">
+      <div class="wh-why">
+        <p class="eyebrow">Why small batches</p>
+        <h2>Your child is not just another roll number.</h2>
+        <ul class="wh-points">
+          <li>{{ icon("message", 20) }}<span><strong>More time for doubts.</strong> Every question answered in class.</span></li>
+          <li>{{ icon("target", 20) }}<span><strong>Gaps caught early.</strong> Weak topics fixed first.</span></li>
+          <li>{{ icon("users", 20) }}<span><strong>A teacher who knows them.</strong> Pace, strengths, motivation.</span></li>
+        </ul>
+      </div>
+      <div class="wh-how">
+        <p class="eyebrow">How TOP works</p>
+        <ol class="loop">
+          {%- for st in method.steps %}
+          <li class="c-{{ ['yellow','orange','green','blue','navy'][loop.index0 % 5] }}"><span class="loop-num">{{ loop.index }}</span><span><strong>{{ st.title }}</strong>{{ st.short or st.text }}</span></li>
+          {%- endfor %}
+        </ol>
+        <a href="/our-method/" class="link-arrow">See our full method {{ icon("arrow", 18) }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 7. Demo video (when provided) #}
+{% include "demo-video.njk" %}
+
+{# 8. Meet your mentor: compact strip, the only founder photo on this page #}
+{%- if founder %}
+<section class="mentor-strip">
+  <div class="container ms-inner">
+    <picture class="ms-photo"><source srcset="{{ founder.photo_webp }}" type="image/webp"><img src="{{ founder.photo }}" alt="Portrait of {{ founder.name }}" width="600" height="900" loading="lazy"></picture>
+    <div class="ms-copy">
+      <p class="eyebrow eyebrow-light">Meet your mentor</p>
+      <h2>{{ founder.name }}</h2>
+      <p class="ms-facts">{{ founder.role }} · {{ founder.qualification | replace("Indian Institute of Technology Madras", "IIT Madras") }}{% if founder.experience %} · {{ founder.experience }} of teaching{% endif %}</p>
+      {%- if method.mentor_talks.show %}<p class="ms-talks">{{ icon("cap", 18) }} {{ method.mentor_talks.title }}: IIT batchmates and former students visit at least once a year.</p>{% endif %}
+    </div>
+    <a href="/faculty/" class="btn btn-ghost-light ms-btn">Meet the faculty</a>
+  </div>
+</section>
+{%- endif %}
+
+{# 9. For parents: PTMs and feedback + joining flowchart #}
+<section class="section section-circles">
+  <div class="container">
+    <div class="parents-head">
+      <div>
+        <p class="eyebrow">For parents</p>
+        <h2>{{ method.parents_heading }}</h2>
+        <p class="lede-dark">{{ method.parents_intro }}</p>
+      </div>
+      <ol class="ptm-track" aria-label="A year at TOP: 6 tests, each followed by a PTM">
+        {%- for n in range(1, 7) %}<li><span class="ptm-test">Test {{ n }}</span><span class="ptm-meet">PTM</span></li>{% endfor %}
+      </ol>
+    </div>
+    <div class="parent-points">
+      {%- for p in method.parents %}
+      <article><span class="pp-ico">{{ icon(p.icon, 22) }}</span><div><h3>{{ p.title }}</h3><p>{{ p.text }}</p></div></article>
+      {%- endfor %}
+    </div>
+    {% include "join-flow.njk" %}
+  </div>
+</section>
+
+{# 10. FAQs, shown open #}
+{%- if homeFaqs.length %}
+<section class="section faq-band">
+  <div class="container">
+    <div class="section-head"><p class="eyebrow eyebrow-light">Questions parents ask</p><h2>Frequently asked questions</h2></div>
+    <dl class="faq-open">
+      {%- for f in homeFaqs %}<div><dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd></div>{% endfor %}
+    </dl>
+    <p class="section-more"><a href="/faq/" class="btn btn-ghost-light">All FAQs {{ icon("arrow", 18) }}</a></p>
+  </div>
+</section>
+{%- endif %}
+
+{# 11. Final CTA with form #}
+<section class="section section-circles" id="enquire-home">
+  <div class="container enquire-grid">
+    <div>
+      <p class="eyebrow">Book a free demo</p>
+      <h2>Tell us about your child.</h2>
+      <p>We will reply within {{ site.reply_time }} to understand their goals and invite you to a free demo class. No obligation.</p>
+      {% set proofDark = true %}{% include "proof-line.njk" %}{% set proofDark = false %}
+      <ul class="contact-list">
+        <li>{{ icon("whatsapp", 20) }}<a href="https://wa.me/{{ contact.whatsapp | digits }}" target="_blank" rel="noopener" data-track="whatsapp_click">WhatsApp {{ contact.phone }}</a></li>
+        <li>{{ icon("mail", 20) }}<a href="mailto:{{ contact.email }}" data-track="email_click">{{ contact.email }}</a></li>
+        <li>{{ icon("pin", 20) }}<a href="{{ contact.map_link }}" target="_blank" rel="noopener">{{ contact.locality }}, {{ contact.city }} (get directions)</a></li>
+        <li>{{ icon("clock", 20) }}<span>{{ contact.working_hours }}</span></li>
+      </ul>
+    </div>
+    <div class="card form-card">
+      {%- set formId = "home" %}{% include "enquiry-form.njk" %}
+    </div>
+  </div>
+</section>

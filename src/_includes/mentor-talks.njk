@@ -1,0 +1,10 @@
+{%- from "icons.njk" import icon -%}
+{%- if method.mentor_talks.show %}
+<div class="mentor-talks">
+  <span class="mt-icon">{{ icon("cap", 26) }}</span>
+  <div>
+    <strong>{{ method.mentor_talks.title }}</strong>
+    <p>{{ method.mentor_talks.text }}</p>
+  </div>
+</div>
+{%- endif %}

@@ -1,0 +1,22 @@
+---
+pagination:
+  data: oldUrls
+  size: 1
+  alias: r
+permalink: "{{ r.from }}"
+eleventyExcludeFromCollections: true
+eleventyComputed:
+  redirectTo: "{{ r.to }}"
+oldUrls:
+  - { from: "/programs.html", to: "/courses/" }
+  - { from: "/faculty.html", to: "/faculty/" }
+  - { from: "/reviews.html", to: "/results/" }
+  - { from: "/gallery.html", to: "/about/" }
+  - { from: "/faq.html", to: "/faq/" }
+  - { from: "/contact.html", to: "/contact/" }
+---
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved</title>
+<link rel="canonical" href="{{ site.url }}{{ r.to }}"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url={{ r.to }}"></head>
+<body><p>This page has moved to <a href="{{ r.to }}">{{ site.url }}{{ r.to }}</a>.</p></body></html>

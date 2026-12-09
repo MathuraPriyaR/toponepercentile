@@ -1,0 +1,157 @@
+{
+  "courses": [
+    {
+      "slug": "jee",
+      "published": true,
+      "family": "Engineering entrance",
+      "icon": "atom",
+      "title": "JEE Main & Advanced",
+      "card_title": "JEE Main & Advanced",
+      "audience": "Class 11 and 12",
+      "summary": "Physics, Chemistry and Mathematics for JEE, taught in small batches. Teachers know where each student is losing marks.",
+      "description": "Coaching for JEE Main and JEE Advanced, covering Physics, Chemistry and Mathematics. We teach for deep conceptual clarity, then build problem-solving technique and exam strategy. Because batches are small, your child's teacher sees which topics are costing marks and works on those, not just on finishing the syllabus.",
+      "eligibility": "Students of Class 11 and 12 targeting IIT / NIT admissions.",
+      "subjects": [
+        "Physics",
+        "Chemistry",
+        "Mathematics"
+      ],
+      "highlights": [
+        "Physics: concept to application",
+        "Chemistry: organic, inorganic and physical",
+        "Mathematics: structured problem solving",
+        "Regular tests in the JEE pattern",
+        "JEE Advanced strategy",
+        "Doubt clearing and revision"
+      ],
+      "mode": "In person (Adyar, Chennai) or online",
+      "timings": "",
+      "batch_size": "",
+      "duration": "",
+      "tests": "6 tests a year, each followed by a parent-teacher meeting",
+      "faculty": [
+        "easwaran-sivasubramanian"
+      ],
+      "faqs": [
+        {
+          "question": "Can my child prepare for Class 12 boards and JEE together?",
+          "answer": "Yes. Board and JEE syllabi overlap heavily, and our teaching covers both so students do not have to choose between them."
+        }
+      ],
+      "results_category": "JEE",
+      "coming_soon": []
+    },
+    {
+      "slug": "neet",
+      "published": true,
+      "family": "Medical entrance",
+      "icon": "leaf",
+      "title": "NEET UG",
+      "card_title": "NEET UG",
+      "audience": "Class 11 and 12",
+      "summary": "Biology, Chemistry and Physics for NEET, built on NCERT mastery and regular full-length practice.",
+      "description": "NEET preparation covering Biology (Botany and Zoology), Chemistry and Physics. NEET questions are closely tied to NCERT, so we put special weight on mastering it, alongside systematic practice with previous-year questions and full-length mock tests. Small batches mean weak chapters are spotted early and fixed, not discovered on exam day.",
+      "eligibility": "Students of Class 11 and 12 targeting MBBS / BDS admissions.",
+      "subjects": [
+        "Biology",
+        "Chemistry",
+        "Physics"
+      ],
+      "highlights": [
+        "Biology: Botany and Zoology",
+        "Chemistry for NEET",
+        "Physics for NEET",
+        "NCERT deep dive",
+        "Full-length mock tests",
+        "Previous-year question practice"
+      ],
+      "mode": "In person (Adyar, Chennai) or online",
+      "timings": "",
+      "batch_size": "",
+      "duration": "",
+      "tests": "6 tests a year, each followed by a parent-teacher meeting",
+      "faculty": [
+        "easwaran-sivasubramanian"
+      ],
+      "faqs": [],
+      "results_category": "NEET",
+      "coming_soon": []
+    },
+    {
+      "slug": "boards",
+      "published": true,
+      "family": "School support",
+      "icon": "clipboard",
+      "title": "Board Exam Preparation",
+      "card_title": "Class 9–12 Boards",
+      "audience": "Class 9, 10, 11 and 12 (CBSE / ICSE / State Board)",
+      "summary": "Thorough NCERT and textbook coverage, board-pattern practice and answer-writing skills, with a strong base for entrance exams.",
+      "description": "Coaching for Class 10 and Class 12 board examinations across CBSE, ICSE and State Boards. Students build the strong foundation that competitive exams need while scoring well in boards. We combine thorough NCERT coverage with regular tests modelled on the actual board pattern, and we coach answer-writing directly.",
+      "eligibility": "Students of Class 9, 10, 11 and 12 preparing for board examinations.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "Chemistry",
+        "Biology"
+      ],
+      "highlights": [
+        "NCERT mastery",
+        "Board-pattern mock tests",
+        "Answer-writing skills",
+        "Previous-year papers",
+        "Progress reports for parents"
+      ],
+      "mode": "In person (Adyar, Chennai) or online",
+      "timings": "",
+      "batch_size": "",
+      "duration": "",
+      "tests": "6 tests a year, each followed by a parent-teacher meeting",
+      "faculty": [
+        "easwaran-sivasubramanian"
+      ],
+      "faqs": [],
+      "results_category": "CBSE",
+      "coming_soon": []
+    },
+    {
+      "slug": "foundation",
+      "published": true,
+      "family": "Foundation & Olympiad",
+      "icon": "compass",
+      "title": "Olympiad Foundation (Class 9 & 10)",
+      "card_title": "Olympiads (Class 9–10)",
+      "audience": "Class 9 and 10",
+      "summary": "A separate batch for each year, focused on Science and Maths Olympiads (NSO and IMO), building the base for JEE and NEET.",
+      "description": "Class 9 and Class 10 each have their own batch. This is a one-year programme for each class, not a two-year course. The focus is Olympiad preparation, mainly the National Science Olympiad (NSO) and International Mathematics Olympiad (IMO), while building the strong Maths and Science base that JEE and NEET demand later.",
+      "eligibility": "Students of Class 9 and 10.",
+      "subjects": [
+        "Mathematics",
+        "Science"
+      ],
+      "highlights": [
+        "NSO (National Science Olympiad) preparation",
+        "IMO (International Mathematics Olympiad) preparation",
+        "Strong Maths and Science foundation",
+        "Separate batch for Class 9 and Class 10"
+      ],
+      "mode": "In person (Adyar, Chennai) or online",
+      "timings": "",
+      "batch_size": "",
+      "duration": "",
+      "tests": "6 tests a year, each followed by a parent-teacher meeting",
+      "faculty": [
+        "easwaran-sivasubramanian"
+      ],
+      "faqs": [
+        {
+          "question": "When does a batch start?",
+          "answer": "A batch starts once at least 5 students have joined, so every batch is a genuine small group."
+        }
+      ],
+      "results_category": "NTSE",
+      "coming_soon": [
+        "NSEJS (National Standard Examination in Junior Science) preparation"
+      ]
+    }
+  ]
+}

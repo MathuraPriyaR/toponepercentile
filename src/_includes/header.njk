@@ -1,0 +1,27 @@
+{%- from "icons.njk" import icon -%}
+{%- set nav = [
+  { key: "home", label: "Home", url: "/" },
+  { key: "courses", label: "Courses", url: "/courses/" },
+  { key: "method", label: "Our Method", url: "/our-method/" },
+  { key: "faculty", label: "Faculty", url: "/faculty/" },
+  { key: "results", label: "Results", url: "/results/" },
+  { key: "about", label: "About", url: "/about/" },
+  { key: "faq", label: "FAQ", url: "/faq/" },
+  { key: "contact", label: "Contact", url: "/contact/" }
+] -%}
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    {% set light = false %}{% include "logo.njk" %}
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
+      <span class="sr-only">Menu</span>{{ icon("menu", 24) }}
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="Main" data-nav>
+      <ul>
+        {%- for item in nav %}{% if item.show !== false and item.show !== 0 %}
+        <li><a href="{{ item.url }}"{% if navKey == item.key %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {%- endif %}{% endfor %}
+      </ul>
+      <a href="/contact/#enquire" class="btn btn-primary btn-sm nav-cta" data-track="demo_cta">Book a Free Demo</a>
+    </nav>
+  </div>
+</header>

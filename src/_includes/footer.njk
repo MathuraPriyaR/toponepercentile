@@ -1,0 +1,50 @@
+{%- from "icons.njk" import icon -%}
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      {% set light = true %}{% include "logo.njk" %}
+      <p>Small-batch coaching for JEE, NEET, Boards and Foundation in Adyar, Chennai. Every student is known, tracked and supported.</p>
+    </div>
+    <div>
+      <h2 class="footer-h">Courses</h2>
+      <ul>
+        {%- for c in courses.courses | published %}
+        <li><a href="/courses/{{ c.slug }}/">{{ c.card_title }}</a></li>
+        {%- endfor %}
+        <li><a href="/courses/">All courses</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="footer-h">Institute</h2>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/about/">About TOP</a></li>
+        <li><a href="/our-method/">Our Method</a></li>
+        <li><a href="/faculty/">Faculty</a></li>
+        <li><a href="/results/">Results &amp; stories</a></li>
+        <li><a href="/resources/">Exam updates &amp; resources</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        {%- if site.hiring.show %}<li><a href="/careers/">Teach with TOP</a></li>{% endif %}
+      </ul>
+    </div>
+    <div>
+      <h2 class="footer-h">Visit or message</h2>
+      <ul class="footer-contact">
+        <li>{{ icon("pin", 18) }}<a href="{{ contact.map_link }}" target="_blank" rel="noopener">{{ contact.address | replace("\n", "<br>") | safe }}</a></li>
+        <li>{{ icon("whatsapp", 18) }}<a href="https://wa.me/{{ contact.whatsapp | digits }}" target="_blank" rel="noopener" data-track="whatsapp_click">WhatsApp {{ contact.phone }}</a></li>
+        <li>{{ icon("mail", 18) }}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a></li>
+        <li>{{ icon("clock", 18) }}<span>{{ contact.working_hours }}</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="container footer-bottom-inner">
+      <p>&copy; {{ "" | year }} Top One Percentile. All rights reserved.</p>
+      <ul class="footer-social">
+        {%- if contact.social.instagram %}<li><a href="{{ contact.social.instagram }}" rel="noopener" target="_blank">Instagram</a></li>{% endif %}
+        {%- if contact.social.youtube %}<li><a href="{{ contact.social.youtube }}" rel="noopener" target="_blank">YouTube</a></li>{% endif %}
+        {%- if contact.social.facebook %}<li><a href="{{ contact.social.facebook }}" rel="noopener" target="_blank">Facebook</a></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</footer>

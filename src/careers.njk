@@ -1,0 +1,36 @@
+---
+layout: base.njk
+title: Teach with TOP
+description: Teaching jobs at Top One Percentile, Adyar, Chennai. Teach JEE, NEET and board students in small batches where you know every student.
+navKey: careers
+eyebrow: Careers
+heading: Teach with TOP
+lede: If you love explaining ideas and want to see every student improve, small-batch teaching is for you.
+---
+{%- from "icons.njk" import icon -%}
+{% include "page-hero.njk" %}
+<section class="section">
+  <div class="container about-grid">
+    <div class="prose">
+      <h2>Why teach here</h2>
+      <ul class="checklist">
+        <li>{{ icon("check", 18) }} Small batches, so you actually get to know your students and see them improve.</li>
+        <li>{{ icon("check", 18) }} A concept-first teaching culture, led by an IIT Madras graduate.</li>
+        <li>{{ icon("check", 18) }} Time for tutorials, doubt-solving and feedback, not just lectures.</li>
+      </ul>
+      <h2>What we look for</h2>
+      <ul class="checklist">
+        <li>{{ icon("check", 18) }} Strong subject depth in Physics, Chemistry, Mathematics or Biology.</li>
+        <li>{{ icon("check", 18) }} Clear explanations and patience with every kind of learner.</li>
+        <li>{{ icon("check", 18) }} Comfort with lesson planning, assessments and written feedback.</li>
+      </ul>
+      {%- if site.hiring.subjects %}<p><strong>Currently hiring for:</strong> {{ site.hiring.subjects }}</p>{% endif %}
+    </div>
+    <aside class="card">
+      <h2 class="h4">How to apply</h2>
+      <p>Email your CV with the subjects and classes you teach, your qualifications and your teaching experience.</p>
+      <a class="btn btn-primary btn-block" href="mailto:{{ contact.email }}?subject={{ 'Teaching application - Top One Percentile' | urlencode }}">{{ icon("mail", 20) }} Email your CV</a>
+      <a class="btn btn-wa btn-block" href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ 'Hi, I am interested in teaching at Top One Percentile.' | urlencode }}" target="_blank" rel="noopener">{{ icon("whatsapp", 20) }} Ask on WhatsApp</a>
+    </aside>
+  </div>
+</section>

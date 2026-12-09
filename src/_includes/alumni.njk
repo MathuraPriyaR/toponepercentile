@@ -1,0 +1,10 @@
+{%- from "icons.njk" import icon -%}
+{%- set cols = results.colleges | verified -%}
+{%- if cols.length %}
+<div class="alumni">
+  <p class="alumni-title">{{ icon("cap", 22) }} Where our past students study today</p>
+  <ul class="alumni-list">
+    {%- for c in cols %}<li class="c-{{ ['orange','green','blue','yellow'][loop.index0 % 4] }}"><strong>{{ c.count }}</strong><span>{{ c.name }}</span></li>{% endfor %}
+  </ul>
+</div>
+{%- endif %}

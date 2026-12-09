@@ -1,10 +1,16 @@
 {
-  "address": "Please update your address via the Admin panel.\nCity, State, PIN Code.",
+  "address": "Prayag Apartments, 3, Gandhi Nagar 1st Main Road,\nGandhi Nagar, Adyar, Chennai, Tamil Nadu 600020",
+  "street": "Prayag Apartments, 3, Gandhi Nagar 1st Main Road, Gandhi Nagar",
+  "locality": "Adyar",
+  "city": "Chennai",
+  "region": "Tamil Nadu",
+  "postal_code": "600020",
   "phone": "+91 75500 22197",
   "whatsapp": "917550022197",
   "email": "toponepercentile@gmail.com",
   "working_hours": "Monday to Saturday: 7:00 AM – 9:00 PM",
-  "map_url": "https://maps.app.goo.gl/HY6xRZAd1yTGNwiE6",
+  "map_url": "https://www.google.com/maps?q=Prayag+Apartments,+3,+Gandhi+Nagar+1st+Main+Road,+Adyar,+Chennai+600020&output=embed",
+  "map_link": "https://maps.app.goo.gl/HCjSJWA4teKmBqgr9",
   "social": {
     "facebook": "",
     "instagram": "",

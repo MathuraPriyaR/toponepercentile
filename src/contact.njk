@@ -1,0 +1,38 @@
+---
+layout: base.njk
+permalink: /contact/
+title: Contact & book a free demo
+description: Visit Top One Percentile in Gandhi Nagar, Adyar, Chennai, or book a free demo class on WhatsApp or email.
+navKey: contact
+eyebrow: Contact
+heading: Book a free demo class
+lede: Tell us about your child on WhatsApp or email. We reply within 12 hours.
+---
+{%- from "icons.njk" import icon -%}
+{% include "page-hero.njk" %}
+<section class="section" id="enquire">
+  <div class="container enquire-grid">
+    <div class="card form-card">
+      <h2 class="h4">Send an enquiry on WhatsApp</h2>
+      {%- set formId = "contact" %}{% include "enquiry-form.njk" %}
+    </div>
+    <div>
+      <ul class="contact-cards">
+        <li><a href="https://wa.me/{{ contact.whatsapp | digits }}" target="_blank" rel="noopener" class="contact-card" data-track="whatsapp_click">{{ icon("whatsapp", 24) }}<span><strong>WhatsApp</strong>{{ contact.phone }} (messages only)</span></a></li>
+        <li><a href="mailto:{{ contact.email }}" class="contact-card">{{ icon("mail", 24) }}<span><strong>Email</strong>{{ contact.email }}</span></a></li>
+        <li><div class="contact-card">{{ icon("clock", 24) }}<span><strong>Hours</strong>{{ contact.working_hours }}</span></div></li>
+      </ul>
+      <div class="address-block">
+        <h2 class="h4">{{ icon("pin", 20) }} Visit us</h2>
+        <address>{{ contact.address | replace("\n", "<br>") | safe }}</address>
+        <a href="{{ contact.map_link }}" target="_blank" rel="noopener" class="link-arrow">Open in Google Maps {{ icon("external", 16) }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% include "demo-video.njk" %}
+{%- if contact.map_url %}
+<section class="map-wrap" aria-label="Map">
+  <iframe src="{{ contact.map_url }}" title="Map showing Top One Percentile, Gandhi Nagar, Adyar, Chennai" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+</section>
+{%- endif %}

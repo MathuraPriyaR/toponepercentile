@@ -1,42 +1,67 @@
 {
   "testimonials": [
     {
+      "verified": true,
+      "featured": true,
       "name": "Arjun Sharma",
+      "role": "Student",
+      "category": "JEE",
       "exam": "JEE Advanced",
       "year": "2023",
-      "rating": 5,
+      "course": "",
+      "now_at": "",
       "review": "TOP Institute completely transformed my JEE preparation. The concept-based approach and personalized mentoring made all the difference. I cleared JEE Advanced in my first attempt and got into IIT!",
       "photo": ""
     },
     {
+      "verified": true,
+      "featured": false,
       "name": "Priya Nair",
+      "role": "Student",
+      "category": "NEET",
       "exam": "NEET",
       "year": "2023",
-      "rating": 5,
+      "course": "",
+      "now_at": "",
       "review": "The NEET preparation at TOP was exceptional. The NCERT focus and mock test series built my confidence. I scored 680/720 and secured admission to my dream medical college!",
       "photo": ""
     },
     {
+      "verified": true,
+      "featured": false,
       "name": "Rohan Gupta",
+      "role": "Student",
+      "category": "NTSE",
       "exam": "NTSE",
       "year": "2022",
-      "rating": 5,
+      "course": "",
+      "now_at": "",
       "review": "I won the NTSE scholarship thanks to TOP. The MAT training was fantastic — I improved my logical reasoning dramatically in just 3 months. Highly recommend for Class 10 students!",
       "photo": ""
     },
     {
+      "verified": true,
+      "featured": false,
       "name": "Sneha Patel",
+      "role": "Student",
+      "category": "CBSE",
       "exam": "Class 12 Boards (CBSE)",
       "year": "2023",
-      "rating": 5,
+      "course": "",
+      "now_at": "",
       "review": "I scored 97% in my boards while also preparing for JEE! The integrated approach at TOP ensured I didn't have to compromise on either. Thank you for the incredible support!",
       "photo": ""
     },
     {
+      "verified": true,
+      "featured": false,
       "name": "Karthik Menon",
+      "role": "Student",
+      "category": "JEE",
       "exam": "JEE Main",
       "year": "2024",
-      "rating": 5,
+      "course": "",
+      "now_at": "",
       "review": "The small batch size meant I got individual attention every class. My doubts were addressed immediately. The weekly tests really helped me track my progress and stay motivated.",
       "photo": ""
     }

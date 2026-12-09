@@ -1,0 +1,49 @@
+---
+layout: base.njk
+permalink: /our-method/
+title: Our Method
+description: How Top One Percentile's small-batch model works. Assess, teach, practise, review and personalise, with regular updates for parents.
+navKey: method
+eyebrow: Our Method
+heading: How individual attention actually works
+---
+{%- from "icons.njk" import icon -%}
+{%- set lede = method.intro -%}
+{% include "page-hero.njk" %}
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">The TOP learning loop</p>
+      <h2>Five steps, repeated for every student</h2>
+    </div>
+    <ol class="steps">
+      {%- for s in method.steps %}
+      <li class="step c-{{ ['yellow','orange','green','blue','navy'][loop.index0 % 5] }}"><span class="step-num">{{ loop.index }}</span><span class="step-icon">{{ icon(s.icon) }}</span><h3>{{ s.title }}</h3><p>{{ s.text }}</p></li>
+      {%- endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="section section-promise">
+  <div class="container">
+    <div class="promise">
+      {%- if site.max_batch_size %}
+      <div class="promise-cap">
+        <strong>{{ site.max_batch_size }}</strong>
+        <span>students per batch, maximum</span>
+        <p>That limit is what lets the teacher know every student.</p>
+      </div>
+      {%- endif %}
+      <div class="promise-list">
+        <p class="eyebrow">For parents</p>
+        <ul>
+          {%- for p in method.parents %}
+          <li><span class="promise-ico">{{ icon(p.icon, 20) }}</span><div><strong>{{ p.title }}</strong><span>{{ p.text }}</span></div></li>
+          {%- endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% include "cta-band.njk" %}

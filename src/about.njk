@@ -1,0 +1,43 @@
+---
+layout: base.njk
+permalink: /about/
+title: About TOP
+description: Top One Percentile began with personal tutoring and grew into a small-batch coaching institute in Adyar, Chennai, founded by IIT Madras graduate Easwaran Sivasubramanian.
+navKey: about
+eyebrow: About TOP
+heading: Started as personal tutoring. We still teach like it.
+---
+{%- from "icons.njk" import icon -%}
+{%- set founder = team.team | findBy("slug", "easwaran-sivasubramanian") -%}
+{% include "page-hero.njk" %}
+<section class="section section-tight-top">
+  <div class="container mv-grid">
+    <article class="mv-card c-orange"><span class="feature-icon">{{ icon("target") }}</span><h2>Our Mission</h2><p>{{ about.mission }}</p></article>
+    <article class="mv-card c-green"><span class="feature-icon">{{ icon("compass") }}</span><h2>Our Vision</h2><p>{{ about.vision }}</p></article>
+  </div>
+</section>
+<section class="section">
+  <div class="container about-grid">
+    <div class="prose">
+      <p>Top One Percentile (TOP) began with one-to-one tutoring. Students did well because their teacher knew exactly where each of them was struggling. As more families asked us to teach their children, we kept that approach and moved to small groups instead of large lecture halls.</p>
+      <p>Today we coach students for JEE, NEET, board exams and foundation-level Maths and Science at our centre in Adyar, Chennai. Batches stay small on purpose, so no student can quietly fall behind unnoticed.</p>
+      <h2>What we believe</h2>
+      <ul class="checklist">
+        <li>{{ icon("check", 18) }} Concepts first, then problem-solving, then exam strategy.</li>
+        <li>{{ icon("check", 18) }} Every doubt deserves an answer, and every mistake deserves a conversation.</li>
+        <li>{{ icon("check", 18) }} Parents should always know how their child is doing.</li>
+        <li>{{ icon("check", 18) }} Honest advice over hard selling, including telling you when TOP isn't the right fit.</li>
+      </ul>
+    </div>
+    {%- if founder %}
+    <aside class="card founder-card">
+      <picture><source srcset="{{ founder.photo_webp }}" type="image/webp"><img src="{{ founder.photo }}" alt="Portrait of {{ founder.name }}" width="600" height="900" loading="lazy"></picture>
+      <strong>{{ founder.name }}</strong>
+      <span>{{ founder.role }}</span>
+      <span class="small">{{ founder.qualification }}</span>
+      <a href="/faculty/" class="link-arrow">Read more {{ icon("arrow", 16) }}</a>
+    </aside>
+    {%- endif %}
+  </div>
+</section>
+{% include "cta-band.njk" %}

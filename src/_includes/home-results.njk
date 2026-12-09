@@ -1,0 +1,44 @@
+{%- from "icons.njk" import icon -%}
+{#- One combined, attention-grabbing results block: alumni medals + topper scorecards -#}
+{%- set cols = results.colleges | verified -%}
+{%- set res = results.results | verified -%}
+<section id="results" data-brownian class="section results-hero{% if alumniOnly %} results-hero-solo{% endif %}" aria-label="Where our students are today">
+  <canvas class="brownian" aria-hidden="true"></canvas>
+  <div class="container">
+    <div class="rh-head">
+      {%- if not alumniOnly and not onResultsPage %}<p class="eyebrow">Our students’ results</p>{% endif %}
+      {%- if not alumniOnly %}<h2 id="results-title">Small batches. <span class="rh-hl">Big results.</span></h2>{% endif %}
+      {%- if not onResultsPage and not alumniOnly %}
+      <a href="/results/" class="rh-all">See all results &amp; stories {{ icon("arrow", 18) }}</a>
+      {%- endif %}
+    </div>
+    <div class="rh-grid{% if res.length > 6 and not alumniOnly %} rh-grid-stack{% endif %}">
+      {%- if cols.length %}
+      <div class="rh-alumni">
+        <p class="rh-alumni-title">{{ icon("cap", 22) }} Where our past students study today</p>
+        <ul class="alum-stats">
+          {%- for c in cols %}
+          <li class="alum-stat">
+            <strong>{{ c.count }}</strong>
+            <span>{{ c.label or c.name }}</span>
+          </li>
+          {%- endfor %}
+        </ul>
+      </div>
+      {%- endif %}
+      {%- if res.length and not alumniOnly %}
+      <div class="bubble-field{% if res.length > 10 %} bf-many{% elif res.length > 6 %} bf-more{% endif %}" data-bubbles>
+        {%- for r in res %}
+        {%- set cat = results.categories | findBy("key", r.category) -%}
+        <article class="bubble c-{{ cat.color if cat else 'navy' }}" tabindex="0">
+          <span class="bb-meta">{{ r.exam }} · {{ r.year }}</span>
+          <strong class="bb-score">{{ r.score }}</strong>
+          <span class="bb-name">{{ r.name }}</span>
+          {%- if r.now_at %}<span class="bb-now">{{ icon("cap", 14) }} Now at {{ r.now_at }}</span>{% endif %}
+        </article>
+        {%- endfor %}
+      </div>
+      {%- endif %}
+    </div>
+  </div>
+</section>

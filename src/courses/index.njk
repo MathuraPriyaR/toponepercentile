@@ -1,0 +1,49 @@
+---
+layout: base.njk
+permalink: /courses/
+title: Courses
+description: JEE, NEET, Class 9–12 Boards and Foundation & Olympiad coaching in small batches at Top One Percentile, Adyar, Chennai.
+navKey: courses
+heading: Courses offered
+---
+{%- from "icons.njk" import icon -%}
+{%- set lede = "Every course: at most " + site.max_batch_size + " students per batch, in person at Adyar or online." if site.max_batch_size else "" -%}
+{% include "page-hero.njk" %}
+<section class="section">
+  <div class="container">
+    <div class="cc-ts">
+      <span class="cc-icon">{{ icon("layers", 22) }}</span>
+      <div><strong>Test Series</strong> <span class="badge">Coming soon</span><p>Exam-pattern mock tests for JEE and NEET with instant results, solutions and topic-wise reports. Want early access? Tell us on WhatsApp.</p></div>
+    </div>
+    <div class="cc-grid">
+      {%- for c in courses.courses | published %}
+      <article class="cc-card c-{{ ['orange','green','yellow','blue'][loop.index0 % 4] }}">
+        <header class="cc-head">
+          <span class="cc-icon">{{ icon(c.icon, 26) }}</span>
+          <div class="cc-titles">
+            <span class="cc-family">{{ c.family }}</span>
+            <h2><a href="/courses/{{ c.slug }}/">{{ c.title }}</a></h2>
+          </div>
+          <span class="cc-class">{{ c.audience | replace(" (CBSE / ICSE / State Board)", "") }}</span>
+        </header>
+        <div class="cc-body">
+          <p class="cc-summary">{{ c.summary }}</p>
+          {%- if c.subjects.length %}<ul class="ct-subjects">{% for sub in c.subjects %}<li>{{ sub }}</li>{% endfor %}</ul>{% endif %}
+          <ul class="ct-points cc-points">
+            {%- for h in c.highlights %}{% if loop.index <= 4 %}<li>{{ icon("check", 16) }} {{ h }}</li>{% endif %}{% endfor %}
+          </ul>
+          {%- for cs in c.coming_soon %}<span class="soon-line"><span class="badge badge-orange">Coming soon</span> {{ cs }}</span>{% endfor %}
+          <dl class="cc-meta">
+            {%- if c.tests %}<div><dt>{{ icon("clipboard", 16) }} Tests</dt><dd>{{ c.tests }}</dd></div>{% endif %}
+          </dl>
+        </div>
+        <footer class="cc-foot">
+          <a href="/courses/{{ c.slug }}/" class="btn btn-primary">View course {{ icon("arrow", 18) }}</a>
+          <a href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ ('Hi, I would like details about the ' + c.title + ' course at Top One Percentile.') | urlencode }}" class="cc-wa" target="_blank" rel="noopener" data-track="whatsapp_click">{{ icon("whatsapp", 18) }} Ask on WhatsApp</a>
+        </footer>
+      </article>
+      {%- endfor %}
+    </div>
+  </div>
+</section>
+{% include "cta-band.njk" %}

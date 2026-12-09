@@ -1,0 +1,60 @@
+{
+  "intro": "",
+  "steps": [
+    {
+      "icon": "target",
+      "title": "Assess",
+      "text": "We start by understanding where your child stands today and which exam they are aiming for.",
+      "short": "Find where your child stands"
+    },
+    {
+      "icon": "book",
+      "title": "Teach",
+      "text": "Concept-first classes in a small group, so the teacher can see who has understood and who has not.",
+      "short": "Concept-first, in a small group"
+    },
+    {
+      "icon": "pencil",
+      "title": "Practise",
+      "text": "Guided problem-solving in class, then structured practice at home.",
+      "short": "Guided problems in class and at home"
+    },
+    {
+      "icon": "clipboard",
+      "title": "Review",
+      "text": "Six tests a year, each followed by error analysis and a parent-teacher meeting. Doubts are cleared in regular classes.",
+      "short": "6 tests a year, each with a PTM"
+    },
+    {
+      "icon": "users",
+      "title": "Personalise",
+      "text": "Extra support for each student's gaps, plus regular updates for parents.",
+      "short": "Extra help on each student's gaps"
+    }
+  ],
+  "week": [],
+  "parents": [
+    {
+      "icon": "users",
+      "title": "A PTM after every test",
+      "text": "Six tests a year, each followed by a parent-teacher meeting to go through your child's marks, strengths and weak topics."
+    },
+    {
+      "icon": "clipboard",
+      "title": "Feedback after every test",
+      "text": "Clear feedback on how your child did, which topics need work, and the plan until the next test."
+    },
+    {
+      "icon": "message",
+      "title": "Ask us anytime",
+      "text": "Message us on WhatsApp or email whenever you have a question. We reply within 12 hours."
+    }
+  ],
+  "mentor_talks": {
+    "show": true,
+    "title": "Meet the IITians",
+    "text": "At least once a year, Easwaran's IIT batchmates and his former students who are now at IIT come in to talk to the batch about IIT life, preparation and what lies ahead. Students hear it first-hand from people who have done it."
+  },
+  "parents_heading": "Regular PTMs. Regular feedback.",
+  "parents_intro": "You hear how your child is doing after every test, not just at the end of the year."
+}

@@ -1,0 +1,28 @@
+{%- set org = {
+  "@context": "https://schema.org",
+  "@type": ["EducationalOrganization", "LocalBusiness"],
+  "name": site.name,
+  "url": site.url,
+  "description": site.description,
+  "telephone": contact.phone,
+  "email": contact.email,
+  "image": site.url + "/assets/images/uploads/easwaran.jpg",
+  "founder": { "@type": "Person", "name": "Easwaran Sivasubramanian", "alumniOf": "Indian Institute of Technology Madras" },
+  "hasMap": contact.map_link,
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": contact.street,
+    "addressLocality": contact.locality + ", " + contact.city,
+    "addressRegion": contact.region,
+    "postalCode": contact.postal_code,
+    "addressCountry": "IN"
+  }
+} -%}
+<script type="application/ld+json">{{ org | json | safe }}</script>
+{%- if schemaCourse %}
+<script type="application/ld+json">{{ schemaCourse | json | safe }}</script>
+{%- endif %}
+{%- set faqForSchema = schemaFaq if schemaFaq else (course.faqs if course else []) -%}
+{%- if faqForSchema and faqForSchema.length %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{% for f in faqForSchema %}{"@type":"Question","name":{{ f.question | json | safe }},"acceptedAnswer":{"@type":"Answer","text":{{ f.answer | json | safe }}}}{% if not loop.last %},{% endif %}{% endfor %}]}</script>
+{%- endif %}

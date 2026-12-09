@@ -1,0 +1,20 @@
+{
+  "team": [
+    {
+      "slug": "easwaran-sivasubramanian",
+      "published": true,
+      "name": "Easwaran Sivasubramanian",
+      "role": "Founder & Head Coach",
+      "credential": "IIT Madras (BS–MS)",
+      "qualification": "BS–MS Dual Degree, Indian Institute of Technology Madras",
+      "experience": "9+ years",
+      "photo": "/assets/images/uploads/easwaran.jpg",
+      "photo_webp": "/assets/images/uploads/easwaran.webp",
+      "subjects": [],
+      "classes": "Class 9 to 12",
+      "bio": "",
+      "philosophy": "",
+      "video_url": ""
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "disclaimer": "",
+  "categories": [
+    {
+      "key": "JEE",
+      "label": "JEE Main & Advanced",
+      "color": "orange"
+    },
+    {
+      "key": "NEET",
+      "label": "NEET",
+      "color": "green"
+    },
+    {
+      "key": "CBSE",
+      "label": "Board exams (CBSE / State)",
+      "color": "yellow"
+    },
+    {
+      "key": "NTSE",
+      "label": "Scholarships & Olympiads",
+      "color": "navy"
+    }
+  ],
+  "results": [
+    {
+      "verified": true,
+      "jee_cracker": true,
+      "category": "JEE",
+      "name": "Arjun Sharma",
+      "exam": "JEE Advanced",
+      "year": "2023",
+      "score": "Cleared in first attempt",
+      "before": "",
+      "after": "",
+      "now_at": "IIT",
+      "course": "JEE Main & Advanced",
+      "photo": ""
+    },
+    {
+      "verified": true,
+      "jee_cracker": false,
+      "category": "NEET",
+      "name": "Priya Nair",
+      "exam": "NEET UG",
+      "year": "2023",
+      "score": "680 / 720",
+      "before": "",
+      "after": "",
+      "now_at": "",
+      "course": "NEET UG",
+      "photo": ""
+    },
+    {
+      "verified": true,
+      "jee_cracker": false,
+      "category": "CBSE",
+      "name": "Sneha Patel",
+      "exam": "Class 12 CBSE",
+      "year": "2023",
+      "score": "97%",
+      "before": "",
+      "after": "",
+      "now_at": "",
+      "course": "Boards + JEE",
+      "photo": ""
+    },
+    {
+      "verified": true,
+      "jee_cracker": false,
+      "category": "NTSE",
+      "name": "Rohan Gupta",
+      "exam": "NTSE",
+      "year": "2022",
+      "score": "Scholarship awarded",
+      "before": "",
+      "after": "",
+      "now_at": "",
+      "course": "Foundation",
+      "photo": ""
+    }
+  ],
+  "improvements": [],
+  "colleges": [
+    {
+      "verified": true,
+      "name": "IITs",
+      "count": "3",
+      "label": "IITians",
+      "tag": "IIT",
+      "course": "jee"
+    },
+    {
+      "verified": true,
+      "name": "NITs",
+      "count": "5+",
+      "label": "NITians",
+      "tag": "NIT",
+      "course": "jee"
+    },
+    {
+      "verified": true,
+      "name": "Universities abroad",
+      "count": "3",
+      "label": "Studying abroad",
+      "tag": "ABROAD",
+      "course": ""
+    },
+    {
+      "verified": true,
+      "name": "IIITs",
+      "count": "2",
+      "label": "IIITians",
+      "tag": "IIIT",
+      "course": "jee"
+    }
+  ]
+}

@@ -1,32 +1,52 @@
 {
   "faqs": [
     {
-      "question": "What programs does TOP offer?",
-      "answer": "TOP offers coaching for Board Exams (Class 10 & 12), JEE Main & Advanced, NEET, NTSE, and the KVPY/Foundation Program for Class 8–10 students. Each program is designed with specialized curriculum and teaching methodology."
+      "group": "Admission",
+      "home": true,
+      "question": "Which courses does TOP offer?",
+      "answer": "Coaching for Class 9 to 12: JEE Main & Advanced, NEET UG, Board exams, and Olympiad Foundation (NSO and IMO) for Class 9 and 10. Each has its own page under Courses."
     },
     {
-      "question": "What are the batch sizes at TOP?",
-      "answer": "We deliberately maintain small batch sizes to ensure every student receives individual attention and personalized mentoring. This is one of TOP's core differentiators from larger coaching institutes."
+      "group": "Batches",
+      "home": true,
+      "question": "How big are the batches?",
+      "answer": "A maximum of 10 students per batch, so every student gets individual attention. A batch starts once at least 5 students have joined."
     },
     {
-      "question": "Can a student prepare for both board exams and competitive exams simultaneously?",
-      "answer": "Absolutely! Our integrated approach is specifically designed to help students excel in both board exams and competitive exams simultaneously. Since board and competitive exam content overlaps significantly, our teaching covers both efficiently."
+      "group": "Admission",
+      "home": true,
+      "question": "Can my child attend a demo class first?",
+      "answer": "Yes. We run free demo classes, and you are welcome to attend one before deciding. Send us a message on WhatsApp or email to book."
     },
     {
-      "question": "How are doubt-clearing sessions conducted?",
-      "answer": "We have dedicated doubt-clearing sessions within regular classes as well as additional sessions scheduled weekly. Students can also reach out directly to faculty between classes for quick clarifications."
+      "group": "Batches",
+      "home": false,
+      "question": "Can a student prepare for board exams and JEE / NEET together?",
+      "answer": "Yes. Board and entrance-exam content overlaps heavily, and our teaching is designed to cover both efficiently."
     },
     {
-      "question": "Do you share progress reports with parents?",
-      "answer": "Yes! We conduct regular parent-teacher meetings and share detailed performance reports after every major test. Parents are kept fully informed about their child's progress, strengths, and areas for improvement."
+      "group": "Doubts",
+      "home": true,
+      "question": "How are doubts handled?",
+      "answer": "Doubts are cleared within regular classes. Students can also message us between classes, and we reply within 12 hours."
     },
     {
-      "question": "How do I enrol or get more information?",
-      "answer": "You can enquire via our Contact page, call us directly, or message us on WhatsApp. We also conduct free demo classes on Saturdays — you're welcome to attend before making a decision."
+      "group": "Parents",
+      "home": true,
+      "question": "Will I get progress reports?",
+      "answer": "Yes. There are six tests a year, and each is followed by a parent-teacher meeting covering strengths, weak areas and next steps."
     },
     {
+      "group": "Batches",
+      "home": false,
       "question": "Are online classes available?",
-      "answer": "Please contact us directly to discuss online class availability. We can accommodate specific requirements based on student needs."
+      "answer": "Yes. Classes run in person at our Adyar centre and online."
+    },
+    {
+      "group": "Admission",
+      "home": true,
+      "question": "When does the next batch start?",
+      "answer": "The next batches start in April 2027. Message us to reserve a seat. Each batch has at most 10 students."
     }
   ]
 }

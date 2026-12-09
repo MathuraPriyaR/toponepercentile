@@ -1,0 +1,22 @@
+{#- Shown only when site.demo_video.url is set (YouTube link) -#}
+{%- set vurl = site.demo_video.url -%}
+{%- if vurl %}
+{%- set vid = vurl | youtubeId -%}
+<section class="section section-alt" id="demo-video">
+  <div class="container video-grid">
+    <div>
+      <p class="eyebrow">Sample class</p>
+      <h2>{{ site.demo_video.title }}</h2>
+      <p>{{ site.demo_video.caption }}</p>
+      <a href="/contact/#enquire" class="btn btn-primary" data-track="demo_cta">Liked it? Book a free demo</a>
+    </div>
+    <div class="video-frame">
+      {%- if vid %}
+      <iframe src="https://www.youtube-nocookie.com/embed/{{ vid }}?rel=0" title="{{ site.demo_video.title }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      {%- else %}
+      <video src="{{ vurl }}" controls preload="metadata"></video>
+      {%- endif %}
+    </div>
+  </div>
+</section>
+{%- endif %}

@@ -1,0 +1,14 @@
+{%- from "icons.njk" import icon -%}
+<section class="cta-band">
+  <div class="container cta-band-inner">
+    <div>
+      <h2>See how we teach before you decide.</h2>
+      <p>Book a free demo class. Meet the teacher, sit in a small batch, and ask anything.</p>
+      {% include "proof-line.njk" %}
+    </div>
+    <div class="cta-band-actions">
+      <a href="/contact/#enquire" class="btn btn-gold" data-track="demo_cta">Book a Free Demo</a>
+      <a href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ 'Hi, I would like to book a free demo class at Top One Percentile.' | urlencode }}" target="_blank" rel="noopener" class="btn btn-ghost-light" data-track="whatsapp_click">{{ icon("whatsapp", 20) }} WhatsApp us</a>
+    </div>
+  </div>
+</section>

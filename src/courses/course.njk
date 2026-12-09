@@ -1,0 +1,135 @@
+---
+layout: base.njk
+pagination:
+  data: publishedCourses
+  size: 1
+  alias: course
+permalink: "/courses/{{ course.slug }}/"
+navKey: courses
+eleventyComputed:
+  title: "{{ course.title | safe }} coaching in Adyar, Chennai"
+  description: "{{ course.summary | safe }}"
+  schemaCourse:
+    "@context": "https://schema.org"
+    "@type": "Course"
+    name: "{{ course.title | safe }}"
+    description: "{{ course.summary | safe }}"
+    provider:
+      "@type": "EducationalOrganization"
+      name: "Top One Percentile"
+      sameAs: "https://toponepercentile.com"
+---
+{%- from "icons.njk" import icon -%}
+{%- set teachers = team.team | whereIn("slug", course.faculty) -%}
+{%- set facts = [
+  { k: "Who it's for", v: course.audience, i: "users" },
+  { k: "Batch size", v: (("Maximum " + (course.batch_size or site.max_batch_size) + " students") if (course.batch_size or site.max_batch_size) else ""), i: "users" },
+  { k: "Mode", v: course.mode, i: "pin" },
+  { k: "Timings", v: course.timings, i: "clock" },
+  { k: "Duration", v: course.duration, i: "calendar" },
+  { k: "Tests", v: course.tests, i: "clipboard" }
+] -%}
+<section class="page-hero">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/courses/">Courses</a> <span aria-hidden="true">/</span> <span>{{ course.title }}</span></nav>
+    <p class="eyebrow">{{ course.family }}</p>
+    <h1>{{ course.title }}</h1>
+    <p class="lede">{{ course.summary }}</p>
+    <div class="hero-actions">
+      <a href="#enquire" class="btn btn-gold" data-track="demo_cta">Book a Free Demo</a>
+      <a href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ ('Hi, I would like details about the ' + course.title + ' course at Top One Percentile.') | urlencode }}" class="btn btn-ghost-light" target="_blank" rel="noopener" data-track="whatsapp_click">{{ icon("whatsapp", 20) }} Ask on WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container course-layout">
+    <div class="course-main">
+      <h2>About this course</h2>
+      <p>{{ course.description }}</p>
+      <h3>Eligibility</h3>
+      <p>{{ course.eligibility }}</p>
+
+      {%- if course.highlights.length %}
+      <h2>What is covered</h2>
+      <ul class="checklist">
+        {%- for h in course.highlights %}<li>{{ icon("check", 18) }} {{ h }}</li>{% endfor %}
+      </ul>
+      {%- endif %}
+
+      {%- if course.coming_soon.length %}
+      <ul class="checklist soon-list">
+        {%- for cs in course.coming_soon %}<li><span class="badge badge-orange">Coming soon</span> {{ cs }}</li>{% endfor %}
+      </ul>
+      {%- endif %}
+
+      <h2>How it is taught</h2>
+      <ol class="mini-steps">
+        {%- for s in method.steps %}<li><strong>{{ s.title }}.</strong> {{ s.text }}</li>{% endfor %}
+      </ol>
+      <p><a class="link-arrow" href="/our-method/">More about our method {{ icon("arrow", 18) }}</a></p>
+
+      {%- set courseRes = results.results | verified | where("category", course.results_category) -%}
+      {%- set courseCols = results.colleges | verified | where("course", course.slug) -%}
+      {%- if courseRes.length or courseCols.length %}
+      <h2>Results from this course</h2>
+      {%- if courseCols.length %}
+      <div class="course-alumni">
+        <p class="ca-title">{{ icon("cap", 18) }} Where our {{ course.card_title or course.title }} students got in</p>
+        <ul>
+          {%- for c in courseCols %}<li><strong>{{ c.count }}</strong><span>{{ c.label or c.name }}</span></li>{% endfor %}
+        </ul>
+      </div>
+      {%- endif %}
+      {%- if courseRes.length %}
+      <ul class="course-results">
+        {%- for r in courseRes %}<li><strong>{{ r.score }}</strong><span>{{ r.name }} · {{ r.exam }} {{ r.year }}{% if r.now_at %} · now at {{ r.now_at }}{% endif %}</span></li>{% endfor %}
+      </ul>
+      {%- endif %}
+      {%- endif %}
+
+      {%- if teachers.length %}
+      <h2>Who teaches it</h2>
+      {%- for t in teachers %}
+      <div class="teacher-mini">
+        <picture><source srcset="{{ t.photo_webp }}" type="image/webp"><img src="{{ t.photo }}" alt="{{ t.name }}" width="96" height="96" loading="lazy"></picture>
+        <div><strong>{{ t.name }}</strong><span>{{ t.role }} · {{ t.credential }}</span></div>
+      </div>
+      {%- endfor %}
+      {%- endif %}
+
+      {%- if course.faqs.length %}
+      <h2>Questions about this course</h2>
+      <dl class="faq-open">
+        {%- for f in course.faqs %}<div><dt>{{ f.question }}</dt><dd>{{ f.answer }}</dd></div>{% endfor %}
+      </dl>
+      {%- endif %}
+    </div>
+
+    <aside class="course-aside">
+      <div class="card facts-card">
+        <h2 class="h4">At a glance</h2>
+        <dl class="facts">
+          {%- for f in facts %}{% if f.v %}
+          <div><dt>{{ icon(f.i, 18) }} {{ f.k }}</dt><dd>{{ f.v }}</dd></div>
+          {%- endif %}{% endfor %}
+          {%- if course.subjects.length %}<div><dt>{{ icon("book", 18) }} Subjects</dt><dd>{{ course.subjects | join(", ") }}</dd></div>{% endif %}
+        </dl>
+        <a href="#enquire" class="btn btn-primary btn-block" data-track="demo_cta">Book a Free Demo</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section section-alt" id="enquire">
+  <div class="container enquire-grid">
+    <div>
+      <p class="eyebrow">Enquire</p>
+      <h2>Ask about {{ course.title }}</h2>
+      <p>Send us your details on WhatsApp. We reply within {{ site.reply_time }}, answer your questions and set up a free demo class.</p>
+    </div>
+    <div class="card form-card">
+      {%- set preselect = course.slug %}{% set formId = course.slug %}{% include "enquiry-form.njk" %}
+    </div>
+  </div>
+</section>

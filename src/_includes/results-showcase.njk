@@ -1,0 +1,30 @@
+{%- from "icons.njk" import icon -%}
+{#- Reviews + results, exam-wise. Used first on the home page and on /results/. -#}
+{%- set allRes = results.results | verified -%}
+{%- set allRev = testimonials.testimonials | verified -%}
+{%- if skipFeatured %}{% set allRev = allRev | rejectattr("featured") %}{% endif -%}
+{%- if allRes.length %}
+<div class="achievers">
+  {%- for r in allRes %}
+  {%- set cat = results.categories | findBy("key", r.category) -%}
+  <article class="achiever c-{{ cat.color if cat else 'navy' }}">
+    <span class="achiever-tag">{{ r.exam }} · {{ r.year }}</span>
+    <strong class="achiever-score">{{ r.score }}</strong>
+    <span class="achiever-name">{{ r.name }}</span>
+    {%- if r.now_at %}<span class="achiever-now">{{ icon("cap", 16) }} Now at {{ r.now_at }}</span>{% endif %}
+  </article>
+  {%- endfor %}
+</div>
+{%- endif %}
+{%- if allRev.length and not noReviews %}
+<div class="reviews">
+  {%- for t in allRev | batch(limit or 99) | first %}
+  {%- set cat = results.categories | findBy("key", t.category) -%}
+  <figure class="review c-{{ cat.color if cat else 'navy' }}">
+    <span class="review-tag">{{ t.exam }}{% if t.year %} · {{ t.year }}{% endif %}</span>
+    <blockquote>“{{ t.review }}”</blockquote>
+    <figcaption><span class="review-avatar" aria-hidden="true">{{ t.name | first }}</span><span><strong>{{ t.name }}</strong>{{ t.role }}{% if t.now_at %}, now at {{ t.now_at }}{% endif %}</span></figcaption>
+  </figure>
+  {%- endfor %}
+</div>
+{%- endif %}
