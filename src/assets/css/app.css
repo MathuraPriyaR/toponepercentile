@@ -687,3 +687,28 @@ td > .subj { font-size: .86rem; padding: 3px 11px; }
 .lu-tag { font: 700 .7rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--navy-900); background: var(--gold-400); padding: 5px 8px; border-radius: 6px; }
 .lu-go { margin-left: auto; font-weight: 650; color: var(--gold-400); white-space: nowrap; }
 .levelup:hover .lu-go { text-decoration: underline; }
+
+/* Result page: topics folded into three levels */
+.topic-groups { display: grid; gap: 10px; }
+.tgroup { border: 1px solid #ebe6da; border-radius: 12px; background: #fff; overflow: hidden; }
+.tgroup > summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; user-select: none; }
+.tgroup > summary::-webkit-details-marker { display: none; }
+.tgroup > summary::after { content: ""; width: 9px; height: 9px; margin-left: 4px; border-right: 2px solid var(--ink-mute); border-bottom: 2px solid var(--ink-mute); transform: rotate(45deg) translateY(-3px); transition: transform .15s; }
+.tgroup[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.tgroup > summary:hover { background: #fbfaf6; }
+.tgroup > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.tgroup > summary strong { color: var(--navy-900); }
+.tg-range { font-size: .82rem; color: var(--ink-mute); }
+.tg-count { margin-left: auto; min-width: 28px; text-align: center; font: 700 .8rem/1 var(--font-body); padding: 5px 9px; border-radius: 999px; background: var(--lvl-bg); color: var(--navy-900); }
+.tgroup .table-wrap { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+
+/* Pager */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.pg-info { font-size: .85rem; color: var(--ink-mute); }
+.pg-btns { display: flex; align-items: center; gap: 4px; }
+.pg-btn { min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid #e3e7ef; border-radius: 9px; background: #fff; font: 600 .9rem var(--font-body); color: var(--navy-800); cursor: pointer; }
+.pg-btn:hover:not(:disabled) { border-color: var(--navy-700); }
+.pg-btn.is-on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+.pg-btn:disabled { opacity: .4; cursor: default; }
+.pg-gap { padding: 0 4px; color: var(--ink-mute); }
+.tgroup .bar > span > span { background: var(--lvl); }

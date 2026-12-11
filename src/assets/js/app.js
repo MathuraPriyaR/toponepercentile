@@ -160,6 +160,29 @@
     if (/bio|bot|zoo/.test(n)) return "subj subj-bio";
     return "subj";
   };
+  var pager = function (box, total, per, page, go) {
+    box.innerHTML = "";
+    var pages = Math.ceil(total / per);
+    if (pages <= 1) { box.hidden = true; return; }
+    box.hidden = false;
+    var from = (page - 1) * per + 1, to = Math.min(total, page * per);
+    var btn = function (label, target, opts) {
+      opts = opts || {};
+      return el("button", { type: "button", class: "pg-btn" + (opts.on ? " is-on" : ""), text: label, disabled: opts.off ? "" : null,
+        "aria-label": opts.aria || "Page " + target, "aria-current": opts.on ? "page" : null, onclick: function () { go(target); } });
+    };
+    var nums = [];
+    for (var i = 1; i <= pages; i++) {
+      if (pages > 7 && i !== 1 && i !== pages && Math.abs(i - page) > 1) { if (nums[nums.length - 1] !== "…") nums.push("…"); continue; }
+      nums.push(i);
+    }
+    box.append(
+      el("span", { class: "pg-info", text: "Showing " + from + "–" + to + " of " + total }),
+      el("span", { class: "pg-btns" }, [btn("‹", page - 1, { off: page === 1, aria: "Previous page" })]
+        .concat(nums.map(function (n) { return n === "…" ? el("span", { class: "pg-gap", text: "…" }) : btn(String(n), n, { on: n === page }); }))
+        .concat([btn("›", page + 1, { off: page === pages, aria: "Next page" })]))
+    );
+  };
   var level = function (p) { return p >= 75 ? "strong" : p >= 50 ? "mid" : "weak"; };
   var bar = function (p) { return el("span", { class: "bar" }, [el("span", {}, [el("span", { style: "width:" + Math.min(100, Math.max(0, p)) + "%" })]), el("em", { text: p + "%" })]); };
   var tile = function (value, label, sub) {
@@ -502,7 +525,7 @@
       show($("[data-scope]", root), hasFull && hasCh);
       var scope = hasFull ? "full" : "chapter";
 
-      var topicSubj = null, historyAll = false;
+      var topicSubj = null, historyPage = 1;
       var draw = function () {
         $$("[data-scope-id]", root).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-scope-id") === scope); });
         var A = ALL.filter(function (a) { return scope === "all" || (scope === "chapter" ? a.kind === "chapter" : a.kind !== "chapter"); });
@@ -685,7 +708,7 @@
           ]));
         });
 
-        // 8. Test history (latest five, then all on request)
+        // 8. Test history, newest first, eight a page
         var hb = head($("[data-history]", root), ["Test", "Date", "Score", "Accuracy", "Left out", "Time used", "Batch average"]);
         var rows = chron.slice().reverse();
         rows.forEach(function (a, i) {
@@ -696,15 +719,18 @@
             cell(ans ? pct(a.correct, ans) + "%" : null), cell(a.skipped), el("td", { class: "nowrap", text: a.timeUsed ? fmtSecs(a.timeUsed) + " of " + a.durationMin + "m" : "–" }),
             cell(a.batchAvg !== null ? a.batchAvg + "%" : null),
           ]);
-          if (i >= 5 && !historyAll) tr.hidden = true;
+          if (i < (historyPage - 1) * 8 || i >= historyPage * 8) tr.hidden = true;
           hb.append(tr);
         });
-        var more = $("[data-history-more]", root);
-        more.textContent = "Show all " + rows.length + " tests";
-        show(more, rows.length > 5 && !historyAll);
-        more.onclick = function () { historyAll = true; $$("tr[hidden]", hb).forEach(function (r) { r.hidden = false; }); show(more, false); };
+        var pg = $("[data-history-pager]", root);
+        var goHistory = function (n) {
+          historyPage = n;
+          $$("tbody tr", $("[data-history]", root)).forEach(function (r, i) { r.hidden = i < (n - 1) * 8 || i >= n * 8; });
+          pager(pg, rows.length, 8, n, goHistory);
+        };
+        goHistory(Math.min(historyPage, Math.max(1, Math.ceil(rows.length / 8))));
       };
-      $$("[data-scope-id]", root).forEach(function (b) { b.addEventListener("click", function () { scope = b.getAttribute("data-scope-id"); draw(); }); });
+      $$("[data-scope-id]", root).forEach(function (b) { b.addEventListener("click", function () { scope = b.getAttribute("data-scope-id"); historyPage = 1; draw(); }); });
       show($("[data-body]", root), true);
       draw();
     }).catch(function (e) { aLoading.textContent = e.message; });
@@ -1078,8 +1104,8 @@
         return row;
       });
       table($("[data-subjects]", root), ["Subject", "Marks", "Correct", "Wrong", "Not answered"].concat(hasTime ? ["Time spent"] : []).concat(["Score"]), subj);
-      // Topics: weakest first, one subject at a time, eight rows per page.
-      var PER = 8, tSubj = "All", tShown = PER;
+      // Topics: grouped by level (needs work open, the rest folded), with subject tabs.
+      var tSubj = "All";
       var allTopics = Object.keys(b.byTopic).map(function (k) {
         var parts = k.split(" · "), x = b.byTopic[k];
         return { subject: parts[1] ? parts[0] : "", name: parts[1] || parts[0], x: x, p: pct(x.score, x.max) };
@@ -1088,23 +1114,38 @@
       allTopics.forEach(function (t) { if (t.subject && tSubjects.indexOf(t.subject) === -1) tSubjects.push(t.subject); });
       var ORDER = ["Physics", "Chemistry", "Mathematics", "Biology"];
       tSubjects.sort(function (x, y) { var i = ORDER.indexOf(x), j = ORDER.indexOf(y); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j); });
-      var tTabs = $("[data-topic-tabs]", root), tMore = $("[data-topics-more]", root);
+      var tTabs = $("[data-topic-tabs]", root), tBox = $("[data-topics]", root);
+      var GROUPS = [["weak", "Needs work", "below 50%"], ["mid", "Getting there", "50–74%"], ["strong", "Strong", "75% and above"]];
+      var openState = { weak: true, mid: false, strong: false };
       var drawTopicTable = function () {
         $$("button", tTabs).forEach(function (btn) { btn.classList.toggle("is-on", btn.getAttribute("data-s") === tSubj); });
         var list = allTopics.filter(function (t) { return tSubj === "All" || t.subject === tSubj; });
-        table($("[data-topics]", root), ["Topic", "Marks", "Correct", "Score"], list.slice(0, tShown).map(function (t) {
-          return [el("span", {}, [el("strong", { text: t.name }), tSubj === "All" && t.subject ? el("span", { class: subjClass(t.subject) + " tt-subj", text: t.subject }) : null]),
-            t.x.score + " / " + t.x.max, t.x.correct + " of " + t.x.total, bar(t.p)];
-        }));
-        var left = list.length - tShown;
-        tMore.textContent = left > 0 ? "Show " + Math.min(PER, left) + " more (" + left + " left)" : "";
-        show(tMore, left > 0);
+        tBox.innerHTML = "";
+        var anyOpen = false;
+        GROUPS.forEach(function (g) {
+          var rows = list.filter(function (t) { return level(t.p) === g[0]; });
+          if (!rows.length) return;
+          var det = el("details", { class: "tgroup lvl-" + g[0], "data-level": g[0] }, [
+            el("summary", {}, [el("i", { class: "kd kd-" + g[0] }), el("strong", { text: g[1] }), el("span", { class: "tg-range", text: g[2] }), el("span", { class: "tg-count", text: String(rows.length) })]),
+          ]);
+          var tbl = el("table", { class: "app-table" });
+          table(tbl, ["Topic", "Marks", "Correct", "Score"], rows.map(function (t) {
+            return [el("span", {}, [el("strong", { text: t.name }), tSubj === "All" && t.subject ? el("span", { class: subjClass(t.subject) + " tt-subj", text: t.subject }) : null]),
+              t.x.score + " / " + t.x.max, t.x.correct + " of " + t.x.total, bar(t.p)];
+          }));
+          det.append(el("div", { class: "table-wrap" }, [tbl]));
+          det.open = !!openState[g[0]];
+          if (det.open) anyOpen = true;
+          det.addEventListener("toggle", function () { openState[g[0]] = det.open; });
+          tBox.append(det);
+        });
+        // Nothing to fix in this subject: open the first group so the page is never empty.
+        if (!anyOpen && tBox.firstChild) tBox.firstChild.open = true;
       };
       ["All"].concat(tSubjects).forEach(function (sj) {
-        tTabs.append(el("button", { type: "button", "data-s": sj, text: sj === "All" ? "All subjects" : sj, onclick: function () { tSubj = sj; tShown = PER; drawTopicTable(); } }));
+        tTabs.append(el("button", { type: "button", "data-s": sj, text: sj === "All" ? "All subjects" : sj, onclick: function () { tSubj = sj; drawTopicTable(); } }));
       });
       show(tTabs, tSubjects.length > 1);
-      tMore.onclick = function () { tShown += PER; drawTopicTable(); };
       drawTopicTable();
 
       if (d.questions) {

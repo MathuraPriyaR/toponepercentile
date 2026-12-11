@@ -300,6 +300,7 @@ test.describe("taking a test", () => {
     await page.waitForURL("**/result/**");
     await expect(page.locator("[data-score]")).toHaveText("8");
     await expect(page.locator("[data-topics] tbody tr")).toHaveCount(6);
+    await expect(page.locator(".tgroup[data-level=weak]")).toHaveAttribute("open", "");
     await expect(page.locator(".katex").first()).toBeVisible();
     await page.click("[data-f=skipped]");
     await expect(page.locator(".rq:visible")).toHaveCount(4);
