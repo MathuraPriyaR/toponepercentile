@@ -5,12 +5,15 @@
 //   admin@local.test   / admin-pass-123    admin
 //   student@local.test / student-pass-123  approved, sample series unlocked
 //   pending@local.test / pending-pass-123  waiting for approval
+// With --demo (npm run db:seed:local), the sample student also gets several exams, full-length mocks,
+// chapter tests, finished attempts and five sample classmates, so every report has data.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hashPassword } from "../lib/crypto.js";
 import { validateTest } from "../lib/test-import.js";
+import { demoSql } from "./demo-data.mjs";
 
 const persist = process.argv.includes("--persist-to") ? process.argv[process.argv.indexOf("--persist-to") + 1] : null;
 const q = (v) => (v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -36,6 +39,8 @@ for (const x of test.questions) {
     ${x.marks_correct}, ${x.marks_wrong}, ${q(x.partial)}, ${q(x.subject)}, ${q(x.topic)}, ${q(x.solution)}, ${q(x.image)});`);
 }
 sql.push(`INSERT INTO grants (user_id, series_id, granted_by, granted_at) SELECT id, 1, NULL, ${t} FROM users WHERE email = 'student@local.test';`);
+
+if (process.argv.includes("--demo")) sql.push(...demoSql({ q, now: t, studentEmail: "student@local.test" }));
 
 const file = join(mkdtempSync(join(tmpdir(), "top-seed-")), "seed.sql");
 writeFileSync(file, sql.join("\n"));

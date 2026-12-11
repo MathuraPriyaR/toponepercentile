@@ -393,9 +393,11 @@ test.describe("student pages", () => {
     await expect(page.locator("[data-progress]")).toBeVisible();
     await expect(page.locator("[data-welcome]")).toBeHidden();
     await page.click(".shell-nav a:has-text('Analysis')");
-    await expect(page.locator("[data-gain] li").first()).toContainText("Kinematics");
-    await expect(page.locator("[data-trend] li")).toHaveCount(1);
+    await expect(page.locator("[data-gain-table] tbody tr").first()).toContainText("Kinematics");
+    await expect(page.locator("[data-trend-card]")).toBeHidden(); // needs two tests
     await expect(page.locator("[data-subjects] tbody tr")).toHaveCount(3);
+    await expect(page.locator("[data-types] tbody tr")).toHaveCount(3);
+    await expect(page.locator("[data-history] tbody tr")).toHaveCount(1);
     await page.click(".shell-nav a:has-text('Profile')");
     await page.fill("#pr-name", "Renamed Student");
     await page.click("[data-details] button[type=submit]");
@@ -406,5 +408,25 @@ test.describe("student pages", () => {
     await expect(page.locator(".shell-side")).toBeHidden();
     await page.click(".shell-tabs a:has-text('Tests')");
     await page.waitForURL("**/account/tests/");
+  });
+
+  test("a student with two exams switches between them", async ({ page }) => {
+    const { a, user } = await approvedStudent("multi1@x.test");
+    const sr = await a.post("/api/admin/series", { data: { slug: "neet-x", title: "NEET sample series", exam: "NEET" } });
+    expect(sr.status()).toBe(201);
+    const seriesId = (await sr.json()).series?.id ?? (await (await a.get("/api/admin/series")).json()).series.find((x) => x.slug === "neet-x").id;
+    const t = await a.post("/api/admin/tests", { data: { seriesId, test: { slug: "neet-1", title: "NEET sample mock", duration_min: 10,
+      sections: [{ name: "Biology", subject: "Biology" }], questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 0, topic: "Genetics" }] } } });
+    await a.patch(`/api/admin/tests/${(await t.json()).testId}`, { data: { published: true } });
+    await a.post("/api/admin/grants", { data: { userId: user.id, seriesId } });
+    await uiLogin(page, { email: "multi1@x.test", password: "new-pass-123" });
+    await page.goto("/account/tests/");
+    const sw = page.locator(".shell-side [data-exam-select]");
+    await expect(sw).toBeVisible();
+    await expect(page.locator(".test-card")).toContainText("Sample Mock Test");
+    await sw.selectOption("NEET");
+    await expect(page.locator(".test-card")).toHaveCount(1);
+    await expect(page.locator(".test-card")).toContainText("NEET sample mock");
+    await expect(page.locator("[data-sub]")).toContainText("NEET");
   });
 });

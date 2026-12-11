@@ -187,7 +187,9 @@
     return out;
   };
 
-  var shellMe = null;
+  var shellMe = null, shellData = null;
+  var EXAM_LABEL = { JEE_MAIN: "JEE Main", JEE_ADV: "JEE Advanced", NEET: "NEET", BOARDS: "Boards", OLYMPIAD: "Olympiad", OTHER: "Other" };
+  var forExam = function (list, exam) { return list.filter(function (a) { return !exam || a.exam === exam; }); };
   if ($("[data-shell]")) {
     shellMe = api("/api/auth/me").then(function (d) {
       var u = d.user;
@@ -201,6 +203,24 @@
       // Every page except Home needs a finished profile.
       if (!u.profileComplete && u.role !== "admin" && page !== "home") { location.replace("/account/"); return new Promise(function () {}); }
       return u;
+    });
+    // Which exam the student is looking at (JEE Main, NEET, ...). Remembered on this device.
+    shellData = shellMe.then(function (u) {
+      if (u.role !== "admin" && (u.status !== "approved" || !u.profileComplete)) return { user: u, series: [], exams: [], exam: null };
+      return api("/api/series").then(function (d) {
+        var exams = [];
+        d.series.forEach(function (x) { if (exams.indexOf(x.exam) === -1) exams.push(x.exam); });
+        var saved = null; try { saved = localStorage.getItem("top-exam"); } catch (_) {}
+        var exam = exams.indexOf(saved) !== -1 ? saved : (exams[0] || null);
+        if (exams.length > 1) {
+          $$("[data-exam-select]").forEach(function (sel) {
+            exams.forEach(function (e) { sel.append(el("option", { value: e, text: EXAM_LABEL[e] || e, selected: e === exam })); });
+            sel.addEventListener("change", function () { try { localStorage.setItem("top-exam", sel.value); } catch (_) {} location.reload(); });
+          });
+          $$("[data-exam-switch]").forEach(function (n) { show(n, true); });
+        }
+        return { user: u, exams: exams, exam: exam, series: d.series.filter(function (x) { return x.exam === exam; }) };
+      });
     });
     $$("[data-logout]").forEach(function (b) {
       b.addEventListener("click", function () { api("/api/auth/logout", { method: "POST" }).then(function () { location.assign("/login/"); }); });
@@ -250,14 +270,16 @@
         show($("[data-pending]", root), true);
         return;
       }
-      return Promise.all([api("/api/series"), api("/api/analysis")]).then(function (r) {
+      return Promise.all([shellData, api("/api/analysis")]).then(function (r) {
         show(hLoading, false);
-        var tests = allTests(r[0]), attempts = r[1].attempts;
+        var tests = allTests(r[0]), attempts = forExam(r[1].attempts, r[0].exam);
         if (!u.welcomed && !attempts.length) showWelcome();
         var inProg = tests.filter(function (t) { return t.status === "in_progress"; })[0];
-        var open = tests.filter(function (t) { return t.status === "open"; })[0];
+        var openAll = tests.filter(function (t) { return t.status === "open"; });
+        var open = openAll.filter(function (t) { return t.kind !== "chapter"; })[0] || openAll[0];
         var soon = tests.filter(function (t) { return t.status === "upcoming"; }).sort(function (a, b) { return a.opensAt - b.opensAt; })[0];
-        $("[data-sub]", root).textContent = tests.length ? (attempts.length + " of " + tests.length + " tests done" + (u.class ? " · " + u.class : "")) : "TOP Test Series";
+        var doneN = tests.filter(function (t) { return t.status === "done"; }).length;
+        $("[data-sub]", root).textContent = tests.length ? ((EXAM_LABEL[r[0].exam] || "") + " · " + doneN + " of " + tests.length + " tests done" + (u.class ? " · " + u.class : "")) : "TOP Test Series";
         if (inProg) hero("In progress", inProg.title, "Your timer is running. Pick up where you left off.", "Resume", "/test/?id=" + inProg.id);
         else if (open) hero(attempts.length ? "Next up" : "Start here", open.title, open.questionCount + " questions · " + open.durationMin + " minutes" + (open.closesAt ? " · closes " + fmtDate(open.closesAt) : ""), "Start", "/test/?id=" + open.id);
         else if (soon) hero("Next test", soon.title, "Opens " + fmtDate(soon.opensAt) + ".", "See all tests", "/account/tests/");
@@ -265,14 +287,17 @@
         else hero("Coming soon", "Your tests will appear here", "Your account is approved. TOP will unlock your test series soon.");
 
         if (!attempts.length) { show($("[data-preview]", root), true); return; }
-        var last = attempts[attempts.length - 1];
-        var ps = attempts.map(function (a) { return pct(a.score, a.max); });
+        // Progress tiles follow full-length mocks when there are any; chapter tests otherwise.
+        var mocks = attempts.filter(function (a) { return a.kind !== "chapter"; });
+        var basis = mocks.length ? mocks : attempts;
+        var last = basis[basis.length - 1];
+        var ps = basis.map(function (a) { return pct(a.score, a.max); });
         var tiles = $("[data-tiles]", root);
         tiles.append(
-          tile(last.score + " / " + last.max, "Latest score", last.title),
-          tile(Math.max.apply(null, ps) + "%", "Best"),
-          tile(Math.round(ps.reduce(function (a, b) { return a + b; }, 0) / ps.length) + "%", "Average"),
-          tile(String(attempts.length), attempts.length === 1 ? "Test taken" : "Tests taken")
+          tile(last.score + " / " + last.max, mocks.length ? "Latest mock" : "Latest score", last.title),
+          tile(Math.max.apply(null, ps) + "%", mocks.length ? "Best mock" : "Best"),
+          tile(Math.round(ps.reduce(function (a, b) { return a + b; }, 0) / ps.length) + "%", mocks.length ? "Mock average" : "Average"),
+          tile(String(attempts.length), attempts.length === 1 ? "Test taken" : "Tests taken", mocks.length ? mocks.length + " mocks · " + (attempts.length - mocks.length) + " chapter" : "")
         );
         gainItems(gains(attempts), 3).forEach(function (li) { $("[data-gain]", root).append(li); });
         show($("[data-progress]", root), true);
@@ -282,7 +307,7 @@
 
   if (page === "tests") {
     var tLoading = $("[data-loading]", root);
-    var TS = { tests: [], series: "all", kind: "full", filter: "all", q: "" };
+    var TS = { tests: [], series: "all", kind: "full", filter: "all", q: "", subject: "all" };
     var statusLabel = function (t) {
       return { done: "Completed", in_progress: "In progress", upcoming: "Opens " + fmtDate(t.opensAt), closed: "Closed", open: "Not attempted" }[t.status];
     };
@@ -298,14 +323,24 @@
         el("div", { class: "tc-main" }, [
           el("p", { class: "tc-status" }, [el("span", { text: statusLabel(t) })]),
           el("h2", { text: t.title }),
-          el("p", { class: "tc-series", text: t.seriesTitle }),
+          el("p", { class: "tc-series" }, [t.kind === "chapter" ? (t.subjects || []).map(function (x) { return el("span", { class: subjClass(x), text: x }); })[0] || null : null, " " + t.seriesTitle]),
           el("ul", { class: "tc-chips" }, chips.map(function (c) { return el("li", { text: c }); }).concat(!t.published ? [el("li", { class: "is-hidden-chip", text: "Hidden from students" })] : [])),
         ]),
         action,
       ]);
     };
     var draw = function () {
-      var base = TS.tests.filter(function (t) { return (TS.series === "all" || String(t.seriesId) === TS.series) && (t.kind || "full") === TS.kind; });
+      var inKind = TS.tests.filter(function (t) { return (TS.series === "all" || String(t.seriesId) === TS.series) && (t.kind || "full") === TS.kind; });
+      // Subject chips for chapter tests.
+      var sc = $("[data-subject-chips]", root), subs = [];
+      inKind.forEach(function (t) { (t.subjects || []).forEach(function (x) { if (subs.indexOf(x) === -1) subs.push(x); }); });
+      if (TS.kind === "chapter" && subs.length > 1) {
+        if (subs.indexOf(TS.subject) === -1) TS.subject = "all";
+        sc.innerHTML = "";
+        ["all"].concat(subs).forEach(function (x) { sc.append(el("button", { type: "button", class: x === TS.subject ? "is-on" : "", "data-subject": x, text: x === "all" ? "All subjects" : x })); });
+        show(sc, true);
+      } else { TS.subject = "all"; show(sc, false); }
+      var base = inKind.filter(function (t) { return TS.subject === "all" || (t.subjects || []).indexOf(TS.subject) !== -1; });
       var counts = { all: base.length, todo: 0, done: 0 };
       base.forEach(function (t) { if (t.attemptId) counts.done++; else counts.todo++; });
       $$("[data-filter]", root).forEach(function (b) { $("span", b).textContent = "(" + counts[b.getAttribute("data-filter")] + ")"; });
@@ -329,11 +364,12 @@
     segment($("[data-filters]", root), "data-filter", "filter");
     segment($("[data-kind-tabs]", root), "data-kind", "kind");
     segment($("[data-series-tabs]", root), "data-series-id", "series");
+    segment($("[data-subject-chips]", root), "data-subject", "subject");
     $("[data-search]", root).addEventListener("input", function (e) { TS.q = e.target.value; draw(); });
 
     shellMe.then(function (u) {
       if (u.status === "pending") { show(tLoading, false); show($("[data-pending]", root), true); return; }
-      return api("/api/series").then(function (d) {
+      return shellData.then(function (d) {
         show(tLoading, false);
         TS.tests = allTests(d);
         if (!d.series.length) { show($("[data-empty]", root), true); return; }
@@ -343,8 +379,11 @@
           d.series.forEach(function (s) { st.append(el("button", { type: "button", "data-series-id": String(s.id), text: s.title })); });
           show(st, true);
         } else $("[data-sub]", root).textContent = d.series[0].title;
+        if (d.series.length > 1) $("[data-sub]", root).textContent = (EXAM_LABEL[d.exam] || "") + " · " + TS.tests.length + " tests";
         // Chapter-wise tests: the switch appears only once TOP adds a chapter test.
-        if (TS.tests.some(function (t) { return t.kind === "chapter"; })) show($("[data-kind-tabs]", root), true);
+        var hasCh = TS.tests.some(function (t) { return t.kind === "chapter"; }), hasFull = TS.tests.some(function (t) { return t.kind !== "chapter"; });
+        if (hasCh && hasFull) show($("[data-kind-tabs]", root), true);
+        if (hasCh && !hasFull) TS.kind = "chapter";
         show($("[data-browser]", root), true);
         draw();
       });
@@ -353,65 +392,238 @@
 
   if (page === "analysis") {
     var aLoading = $("[data-loading]", root);
-    shellMe.then(function () { return api("/api/analysis"); }).then(function (d) {
-      show(aLoading, false);
-      var A = d.attempts;
-      if (!A.length) { show($("[data-empty]", root), true); return; }
-      var ps = A.map(function (a) { return pct(a.score, a.max); });
-      var attempted = 0, correct = 0, secs = 0, qs = 0;
-      A.forEach(function (a) {
-        attempted += a.correct + a.wrong + a.partial; correct += a.correct;
-        Object.keys(a.timeBySubject).forEach(function (k) { secs += a.timeBySubject[k]; });
-        qs += a.correct + a.wrong + a.partial + a.skipped;
-      });
-      $("[data-tiles]", root).append(
-        tile(String(A.length), A.length === 1 ? "Test taken" : "Tests taken"),
-        tile(Math.round(ps.reduce(function (a, b) { return a + b; }, 0) / ps.length) + "%", "Average score"),
-        tile(Math.max.apply(null, ps) + "%", "Best score"),
-        tile(pct(correct, attempted) + "%", "Accuracy", "of questions answered"),
-        secs ? tile(fmtSecs(secs / qs), "Per question", "average time") : ""
-      );
-      gainItems(gains(A), 6).forEach(function (li) { $("[data-gain]", root).append(li); });
+    var SUBJ_ORDER = ["Physics", "Chemistry", "Mathematics", "Biology"];
+    var SUBJ_COLOR = { Physics: "#2f6fe0", Chemistry: "#c25a00", Mathematics: "#d4a017", Biology: "#22a06b" };
+    var sortSubj = function (a, b) { var x = SUBJ_ORDER.indexOf(a), y = SUBJ_ORDER.indexOf(b); return (x === -1 ? 9 : x) - (y === -1 ? 9 : y) || a.localeCompare(b); };
+    var round1 = function (n) { return Math.round(n * 10) / 10; };
+    var sum = function (arr) { return arr.reduce(function (a, b) { return a + b; }, 0); };
+    var head = function (t, cols) { t.innerHTML = ""; t.append(el("thead", {}, [el("tr", {}, cols.map(function (h) { return el("th", { text: h }); }))])); var b = el("tbody"); t.append(b); return b; };
+    var cell = function (x) { return el("td", {}, [x === null || x === undefined ? "–" : x]); };
+    var shortTitle = function (t) { return t.replace(/^(JEE Main|JEE Advanced|NEET)\s+/i, "").replace(/\s*\(chapter test\)$/i, ""); };
 
-      var trend = $("[data-trend]", root);
-      A.forEach(function (a, i) {
-        var p = ps[i];
-        trend.append(el("li", {}, [
-          el("a", { href: "/result/?attempt=" + a.id, class: "trend-name" }, [el("strong", { text: a.title }), el("small", { text: fmtDate(a.submittedAt) })]),
-          el("span", { class: "trend-bar" }, [
-            el("span", { class: "trend-fill lvl-" + level(p), style: "width:" + Math.max(0, Math.min(100, p)) + "%" }),
-            a.batchAvg !== null ? el("span", { class: "trend-avg", style: "left:" + a.batchAvg + "%", title: "Batch average " + a.batchAvg + "%" }) : null,
-          ]),
-          el("span", { class: "trend-num" }, [el("strong", { text: p + "%" }), a.batchAvg !== null ? el("small", { text: "avg " + a.batchAvg + "%" }) : null]),
-        ]));
+    // A small line chart: one y-axis (0–100%), thin lines, ringed dots, a tooltip on every point.
+    var NS = "http://www.w3.org/2000/svg";
+    var svgEl = function (tag, attrs, kids) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      (kids || []).forEach(function (c) { if (c) n.append(c.nodeType ? c : document.createTextNode(String(c))); });
+      return n;
+    };
+    var lineChart = function (box, labels, series) {
+      box.innerHTML = "";
+      var W = Math.max(320, box.clientWidth || 640), H = 250, L = 40, R = 16, T = 14, B = 34;
+      var vals = []; series.forEach(function (sr) { sr.values.forEach(function (v) { if (v !== null) vals.push(v); }); });
+      var lo = Math.min(0, Math.floor(Math.min.apply(null, vals.concat([0])) / 25) * 25);
+      var x = function (i) { return labels.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (labels.length - 1); };
+      var y = function (v) { return T + ((100 - v) * (H - T - B)) / (100 - lo); };
+      var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "aria-label": "Score trend chart. The test history table below has the same numbers." });
+      for (var g = lo; g <= 100; g += 25) {
+        svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(g), y2: y(g), class: g === 0 ? "ch-base" : "ch-grid" }));
+        svg.append(svgEl("text", { x: L - 8, y: y(g) + 4, class: "ch-tick", "text-anchor": "end" }, [g + "%"]));
+      }
+      var every = Math.ceil(labels.length / Math.max(1, Math.floor((W - L - R) / 70)));
+      labels.forEach(function (lb, i) {
+        if (i % every && i !== labels.length - 1) return;
+        svg.append(svgEl("text", { x: x(i), y: H - 10, class: "ch-tick", "text-anchor": "middle" }, [lb.length > 12 ? lb.slice(0, 11) + "…" : lb]));
       });
-
-      var subj = {};
-      A.forEach(function (a) {
-        Object.keys(a.bySubject).forEach(function (k) {
-          var x = a.bySubject[k], m = subj[k] || (subj[k] = { score: 0, max: 0, correct: 0, wrong: 0, skipped: 0, total: 0, secs: 0 });
-          m.score += x.score; m.max += x.max; m.correct += x.correct; m.wrong += x.wrong + (x.partial || 0); m.skipped += x.skipped; m.total += x.total;
-          m.secs += a.timeBySubject[k] || 0;
+      series.forEach(function (sr) {
+        var d = "", pen = false;
+        sr.values.forEach(function (v, i) { if (v === null) { pen = false; return; } d += (pen ? "L" : "M") + x(i) + " " + y(v); pen = true; });
+        if (d) svg.append(svgEl("path", { d: d, fill: "none", stroke: sr.color, "stroke-width": sr.width || 2, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": sr.dash || "none", opacity: sr.faint ? 0.85 : 1 }));
+      });
+      series.forEach(function (sr) {
+        if (sr.noDots) return;
+        sr.values.forEach(function (v, i) {
+          if (v === null) return;
+          var hit = svgEl("g", { class: "ch-pt", tabindex: "0" }, [
+            svgEl("title", {}, [sr.name + ", " + sr.titles[i] + ": " + v + "%"]),
+            svgEl("circle", { cx: x(i), cy: y(v), r: 12, fill: "transparent" }),
+            svgEl("circle", { cx: x(i), cy: y(v), r: sr.r || 4.5, fill: sr.color, stroke: "#fff", "stroke-width": 2 }),
+          ]);
+          svg.append(hit);
         });
       });
-      var st = $("[data-subjects]", root);
-      st.append(el("thead", {}, [el("tr", {}, ["Subject", "Marks", "Accuracy", "Left out", "Time per question", "Score"].map(function (h) { return el("th", { text: h }); }))]));
-      st.append(el("tbody", {}, Object.keys(subj).map(function (k) {
-        var m = subj[k];
-        return el("tr", {}, [el("td", {}, [el("span", { class: subjClass(k), text: k })]), el("td", { text: (Math.round(m.score * 100) / 100) + " / " + m.max }),
-          el("td", { text: pct(m.correct, m.correct + m.wrong) + "%" }), el("td", { text: m.skipped + " of " + m.total }),
-          el("td", { text: m.secs ? fmtSecs(m.secs / m.total) : "–" }), el("td", {}, [bar(pct(m.score, m.max))])]);
-      })));
+      // Label only the latest point of the main series.
+      var main = series[0], last = main.values.length - 1;
+      if (main.values[last] !== null) svg.append(svgEl("text", { x: Math.min(x(last), W - R - 4), y: y(main.values[last]) - 12, class: "ch-end", "text-anchor": "end" }, [main.values[last] + "%"]));
+      box.append(svg);
+    };
 
-      var tg = $("[data-topics]", root);
-      gains(A).sort(function (x, y) { return x.pct - y.pct; }).forEach(function (g) {
-        var parts = g.name.split(" · ");
-        tg.append(el("div", { class: "topic lvl-" + level(g.pct) }, [
-          el("strong", { text: parts[1] || parts[0] }), parts[1] ? el("small", { class: subjClass(parts[0]), text: parts[0] }) : null,
-          el("span", { text: g.pct + "% · " + g.correct + " of " + g.total + " right" }),
-        ]));
+    Promise.all([shellData, api("/api/analysis")]).then(function (r) {
+      show(aLoading, false);
+      var ctx = r[0], ALL = forExam(r[1].attempts, ctx.exam);
+      var chapterTotal = allTests(ctx).filter(function (t) { return t.kind === "chapter"; }).length;
+      if (!ALL.length) { show($("[data-empty]", root), true); return; }
+      var hasFull = ALL.some(function (a) { return a.kind !== "chapter"; }), hasCh = ALL.some(function (a) { return a.kind === "chapter"; });
+      $$("[data-scope-id]", root).forEach(function (b) {
+        var id = b.getAttribute("data-scope-id");
+        if ((id === "full" && !hasFull) || (id === "chapter" && !hasCh) || (id === "all" && !(hasFull && hasCh))) b.hidden = true;
       });
+      show($("[data-scope]", root), hasFull && hasCh);
+      var scope = hasFull ? "full" : "chapter";
+
+      var draw = function () {
+        $$("[data-scope-id]", root).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-scope-id") === scope); });
+        var A = ALL.filter(function (a) { return scope === "all" || (scope === "chapter" ? a.kind === "chapter" : a.kind !== "chapter"); });
+        $("[data-sub]", root).textContent = (EXAM_LABEL[ctx.exam] || "All exams") + " · " + A.length + (A.length === 1 ? " test" : " tests") + " taken";
+        var ps = A.map(function (a) { return pct(a.score, a.max); });
+        var answered = sum(A.map(function (a) { return a.correct + a.wrong + a.partial; }));
+        var totalQ = sum(A.map(function (a) { return a.correct + a.wrong + a.partial + a.skipped; }));
+        var secs = sum(A.map(function (a) { return a.timeUsed; }));
+        var neg = sum(A.map(function (a) { return a.negative; }));
+
+        var tiles = $("[data-tiles]", root); tiles.innerHTML = "";
+        tiles.append(
+          tile(String(A.length), A.length === 1 ? "Test taken" : "Tests taken", scope === "chapter" && chapterTotal ? "of " + chapterTotal + " chapter tests" : ""),
+          tile(Math.round(sum(ps) / ps.length) + "%", "Average score", "best " + Math.max.apply(null, ps) + "%"),
+          tile(pct(sum(A.map(function (a) { return a.correct; })), answered) + "%", "Accuracy", "right out of answered"),
+          tile(pct(answered, totalQ) + "%", "Attempt rate", (totalQ - answered) + " left out"),
+          tile(String(round1(neg)), "Negative marks", "lost to wrong answers"),
+          tile(secs ? fmtSecs(secs / Math.max(1, totalQ)) : "–", "Per question", "average time")
+        );
+
+        // Score trend
+        var chron = A.slice().sort(function (a, b) { return a.submittedAt - b.submittedAt; });
+        var trendCard = $("[data-trend-card]", root);
+        show(trendCard, chron.length >= 2);
+        var renderChart = function () {
+          var titles = chron.map(function (a) { return a.title; });
+          var series = [{ name: "You", color: "#14284b", values: chron.map(function (a) { return pct(a.score, a.max); }), titles: titles, width: 2.5, r: 5 }];
+          if (chron.some(function (a) { return a.batchAvg !== null; })) series.push({ name: "Batch average", color: "#98a1b3", values: chron.map(function (a) { return a.batchAvg; }), titles: titles, dash: "6 4", r: 3.5 });
+          var subjects = [];
+          chron.forEach(function (a) { Object.keys(a.bySubject).forEach(function (k) { if (subjects.indexOf(k) === -1) subjects.push(k); }); });
+          subjects.sort(sortSubj);
+          if ($("[data-show-subjects]", root).checked && scope !== "chapter") subjects.forEach(function (k) {
+            series.push({ name: k, color: SUBJ_COLOR[k] || "#6b7487", values: chron.map(function (a) { var b = a.bySubject[k]; return b ? pct(b.score, b.max) : null; }), titles: titles, width: 1.75, r: 3.5, faint: true });
+          });
+          lineChart($("[data-chart]", root), chron.map(function (a) { return shortTitle(a.title); }), series);
+          var lg = $("[data-legend]", root); lg.innerHTML = "";
+          series.forEach(function (sr) { lg.append(el("li", {}, [el("span", { class: "lg-swatch" + (sr.dash ? " is-dashed" : ""), style: "--sw:" + sr.color }), sr.name])); });
+        };
+        show($("[data-show-subjects]", root).closest("label"), scope !== "chapter");
+        if (chron.length >= 2) renderChart();
+        $("[data-show-subjects]", root).onchange = renderChart;
+        window.onresize = function () { if (chron.length >= 2) renderChart(); };
+
+        // Where you can gain the most
+        var G = gains(A);
+        var tt = {}; A.forEach(function (a) { Object.keys(a.timeByTopic).forEach(function (k) { tt[k] = (tt[k] || 0) + a.timeByTopic[k]; }); });
+        var gb = head($("[data-gain-table]", root), ["Topic", "Marks lost", "Wrong", "Left out", "Accuracy", "Time per question"]);
+        var lostList = G.filter(function (g) { return g.lost > 0; }).slice(0, 10);
+        if (!lostList.length) gb.append(el("tr", {}, [el("td", { colspan: 6, text: "No marks lost. Excellent work." })]));
+        lostList.forEach(function (g) {
+          var parts = g.name.split(" · ");
+          gb.append(el("tr", {}, [
+            el("td", {}, [el("strong", { text: parts[1] || parts[0] }), " ", parts[1] ? el("span", { class: subjClass(parts[0]), text: parts[0] }) : null]),
+            el("td", {}, [el("strong", { class: "neg", text: "−" + round1(g.lost) })]),
+            cell(g.wrong), cell(g.skipped), cell(pct(g.correct, g.correct + g.wrong) + "%"),
+            cell(tt[g.name] ? fmtSecs(tt[g.name] / g.total) : null),
+          ]));
+        });
+
+        // Subjects
+        var S = {};
+        A.forEach(function (a) {
+          Object.keys(a.bySubject).forEach(function (k) {
+            var x = a.bySubject[k], m = S[k] || (S[k] = { score: 0, max: 0, correct: 0, wrong: 0, skipped: 0, total: 0, secs: 0, neg: 0 });
+            m.score += x.score; m.max += x.max; m.correct += x.correct; m.wrong += x.wrong + (x.partial || 0); m.skipped += x.skipped; m.total += x.total;
+            m.secs += a.timeBySubject[k] || 0; m.neg += (a.negBySubject || {})[k] || 0;
+          });
+        });
+        var sb = head($("[data-subjects]", root), ["Subject", "Score", "Accuracy", "Attempt rate", "Negative marks", "Time per question", "Trend"]);
+        Object.keys(S).sort(sortSubj).forEach(function (k) {
+          var m = S[k];
+          var withS = chron.filter(function (a) { return a.bySubject[k]; }).map(function (a) { return pct(a.bySubject[k].score, a.bySubject[k].max); });
+          var trend = null;
+          if (withS.length >= 2) {
+            var lastV = withS[withS.length - 1], prev = withS.slice(0, -1), diff = Math.round(lastV - sum(prev) / prev.length);
+            trend = el("span", { class: "trend-pill " + (diff > 0 ? "is-up" : diff < 0 ? "is-down" : ""), text: (diff > 0 ? "▲ " : diff < 0 ? "▼ " : "") + Math.abs(diff) + " pts" });
+          }
+          sb.append(el("tr", {}, [el("td", {}, [el("span", { class: subjClass(k), text: k })]), el("td", {}, [bar(pct(m.score, m.max))]),
+            cell(pct(m.correct, m.correct + m.wrong) + "%"), cell(pct(m.correct + m.wrong, m.total) + "%"),
+            el("td", {}, [el("span", { class: m.neg ? "neg" : "", text: String(round1(m.neg)) })]),
+            cell(m.secs ? fmtSecs(m.secs / m.total) : null), cell(trend)]));
+        });
+
+        // Time
+        var TB = { correct: 0, wrong: 0, skipped: 0 }, nC = 0, nW = 0, slow = 0, usedPct = [];
+        A.forEach(function (a) {
+          TB.correct += a.timeByStatus.correct; TB.wrong += a.timeByStatus.wrong; TB.skipped += a.timeByStatus.skipped;
+          nC += a.correct; nW += a.wrong + a.partial; slow += a.slowWrong;
+          if (a.kind !== "chapter" && a.durationMin) usedPct.push(pct(a.timeUsed, a.durationMin * 60));
+        });
+        var tot = TB.correct + TB.wrong + TB.skipped, stack = $("[data-time-stack]", root);
+        stack.innerHTML = "";
+        if (tot) {
+          var segs = [["correct", "Right answers", "seg-ok"], ["wrong", "Wrong answers", "seg-bad"], ["skipped", "Left out", "seg-skip"]];
+          stack.append(el("div", { class: "stack-bar", role: "img", "aria-label": segs.map(function (g) { return g[1] + " " + pct(TB[g[0]], tot) + "%"; }).join(", ") },
+            segs.map(function (g) { return TB[g[0]] ? el("span", { class: g[2], style: "flex:" + TB[g[0]], title: g[1] + ": " + fmtSecs(TB[g[0]]) }) : null; })));
+          stack.append(el("ul", { class: "stack-legend" }, segs.map(function (g) {
+            return el("li", {}, [el("span", { class: "lg-swatch " + g[2] }), g[1] + " ", el("strong", { text: pct(TB[g[0]], tot) + "%" }), el("small", { text: " · " + fmtSecs(TB[g[0]]) })]);
+          })));
+        }
+        var facts = $("[data-time-facts]", root); facts.innerHTML = "";
+        if (nC && nW) facts.append(el("li", {}, ["On a question you got right you spent ", el("strong", { text: fmtSecs(TB.correct / nC) }), "; on one you got wrong, ", el("strong", { text: fmtSecs(TB.wrong / nW) }), "."]));
+        if (slow) facts.append(el("li", {}, [el("strong", { text: String(slow) }), slow === 1 ? " question took" : " questions took", " more than twice your usual time and were still wrong. Next time, mark such a question for review and move on."]));
+        if (usedPct.length) facts.append(el("li", {}, ["In full-length mocks you used ", el("strong", { text: Math.round(sum(usedPct) / usedPct.length) + "%" }), " of the time allowed on average."]));
+        if (!facts.children.length) facts.append(el("li", { text: "Time data appears after your next test." }));
+
+        // Question types
+        var TY = {}, typeName = { single: "Single correct", multi: "Multiple correct", numerical: "Numerical" };
+        A.forEach(function (a) { Object.keys(a.byType || {}).forEach(function (k) {
+          var x = a.byType[k], m = TY[k] || (TY[k] = { correct: 0, wrong: 0, partial: 0, skipped: 0, total: 0, secs: 0 });
+          Object.keys(m).forEach(function (f) { m[f] += x[f] || 0; });
+        }); });
+        var yb = head($("[data-types]", root), ["Type", "Qs", "Answered", "Accuracy", "Time each"]);
+        ["single", "multi", "numerical"].forEach(function (k) {
+          var m = TY[k]; if (!m) return;
+          var ans = m.correct + m.wrong + m.partial;
+          yb.append(el("tr", {}, [el("td", {}, [el("strong", { text: typeName[k] })]), cell(m.total), cell(pct(ans, m.total) + "%"), cell(ans ? pct(m.correct, ans) + "%" : null), cell(m.secs ? fmtSecs(m.secs / m.total) : null)]));
+        });
+
+        // Topic strengths, grouped by subject
+        var tw = $("[data-topics]", root); tw.innerHTML = "";
+        var bySubj = {};
+        G.forEach(function (g) { var sj = g.name.split(" · ")[0]; (bySubj[sj] = bySubj[sj] || []).push(g); });
+        Object.keys(bySubj).sort(sortSubj).forEach(function (sj) {
+          var grid = el("div", { class: "topic-grid" });
+          bySubj[sj].sort(function (a, b) { return a.pct - b.pct; }).forEach(function (g) {
+            grid.append(el("div", { class: "topic lvl-" + level(g.pct) }, [
+              el("strong", { text: g.name.split(" · ")[1] || g.name }),
+              el("span", { text: g.pct + "% · " + g.correct + " of " + g.total + " right" + (tt[g.name] ? " · " + fmtSecs(tt[g.name] / g.total) + " each" : "") }),
+            ]));
+          });
+          tw.append(el("h3", { class: "topic-subj" }, [el("span", { class: subjClass(sj), text: sj })]), grid);
+        });
+
+        // Chapter tests
+        var chA = A.filter(function (a) { return a.kind === "chapter"; });
+        show($("[data-chapters-card]", root), chA.length > 0);
+        var cg = $("[data-chapters]", root); cg.innerHTML = "";
+        $("[data-chapters-note]", root).textContent = "You have taken " + chA.length + (chapterTotal ? " of " + chapterTotal : "") + " chapter tests. Retake a weak chapter's topics before your next full-length mock.";
+        chA.slice().sort(function (a, b) { return pct(a.score, a.max) - pct(b.score, b.max); }).forEach(function (a) {
+          var p = pct(a.score, a.max), sj = Object.keys(a.bySubject)[0];
+          cg.append(el("a", { class: "chapter lvl-" + level(p), href: "/result/?attempt=" + a.id }, [
+            el("span", { class: subjClass(sj), text: sj }), el("strong", { text: shortTitle(a.title) }),
+            el("span", { class: "chapter-score", text: a.score + " / " + a.max + " · " + p + "%" }), el("small", { text: fmtDate(a.submittedAt) }),
+          ]));
+        });
+
+        // Test history
+        var hb = head($("[data-history]", root), ["Test", "Date", "Score", "Accuracy", "Left out", "Time used", "Batch average"]);
+        chron.slice().reverse().forEach(function (a) {
+          var ans = a.correct + a.wrong + a.partial;
+          hb.append(el("tr", {}, [
+            el("td", {}, [el("a", { href: "/result/?attempt=" + a.id, text: a.title }), a.kind === "chapter" ? el("span", { class: "muted small", text: " · chapter" }) : null]),
+            cell(fmtDate(a.submittedAt)), el("td", {}, [el("strong", { text: a.score + " / " + a.max }), el("span", { class: "muted small", text: " " + pct(a.score, a.max) + "%" })]),
+            cell(ans ? pct(a.correct, ans) + "%" : null), cell(a.skipped), cell(a.timeUsed ? fmtSecs(a.timeUsed) + " of " + a.durationMin + "m" : null),
+            cell(a.batchAvg !== null ? a.batchAvg + "%" : null),
+          ]));
+        });
+      };
+      $$("[data-scope-id]", root).forEach(function (b) { b.addEventListener("click", function () { scope = b.getAttribute("data-scope-id"); draw(); }); });
       show($("[data-body]", root), true);
+      draw();
     }).catch(function (e) { aLoading.textContent = e.message; });
   }
 

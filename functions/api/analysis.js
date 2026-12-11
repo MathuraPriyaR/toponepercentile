@@ -1,4 +1,5 @@
 // The logged-in student's results across every submitted test, for the Analysis and Home pages.
+// Per test: score, subject / topic / question-type breakdowns, negative marks and how the time was spent.
 // Batch average is shown only when at least 3 students have taken a test, so no one's score can be worked out.
 import { json, now } from "../../lib/http.js";
 import { requireUser } from "../../lib/auth.js";
@@ -9,7 +10,7 @@ const MIN_FOR_AVERAGE = 3;
 export async function onRequestGet({ env, data }) {
   const u = requireUser(data);
   const { results: rows } = await env.DB.prepare(
-    `SELECT a.*, t.title, t.kind, t.sections, t.id AS tid, s.title AS series_title
+    `SELECT a.*, t.title, t.kind, t.sections, t.duration_min, s.id AS series_id, s.title AS series_title, s.exam
      FROM attempts a JOIN tests t ON t.id = a.test_id JOIN series s ON s.id = t.series_id
      WHERE a.user_id = ? ORDER BY a.started_at`
   ).bind(u.id).all();
@@ -22,7 +23,7 @@ export async function onRequestGet({ env, data }) {
   }
   if (!attempts.length) return json({ attempts: [] });
 
-  const ids = attempts.map((a) => a.test_id);
+  const ids = [...new Set(attempts.map((a) => a.test_id))];
   const marks = ids.map(() => "?").join(",");
   const { results: avgs } = await env.DB.prepare(
     `SELECT a.test_id, AVG(a.score * 100.0 / a.max_score) AS pct, COUNT(*) AS n
@@ -31,25 +32,45 @@ export async function onRequestGet({ env, data }) {
      GROUP BY a.test_id`
   ).bind(...ids).all();
   const { results: qs } = await env.DB.prepare(
-    `SELECT id, test_id, subject FROM questions WHERE test_id IN (${marks})`
+    `SELECT id, test_id, subject, topic, type, marks_correct FROM questions WHERE test_id IN (${marks})`
   ).bind(...ids).all();
 
+  const blank = () => ({ correct: 0, wrong: 0, partial: 0, skipped: 0, total: 0, secs: 0 });
   return json({
     attempts: attempts.map((a) => {
       const b = JSON.parse(a.breakdown || "{}");
+      const per = b.perQuestion || {};
       const times = JSON.parse(a.times || "{}");
-      const time = {};
-      for (const q of qs) {
-        if (q.test_id !== a.test_id || !times[q.id]) continue;
-        const k = q.subject || "General";
-        time[k] = (time[k] || 0) + times[q.id];
+      const timeBySubject = {}, timeByTopic = {}, byType = {}, negBySubject = {};
+      const timeByStatus = { correct: 0, wrong: 0, skipped: 0 };
+      let negative = 0, used = 0;
+      const mine = qs.filter((q) => q.test_id === a.test_id);
+      const spent = mine.map((q) => times[q.id] || 0).filter(Boolean).sort((x, y) => x - y);
+      const median = spent.length ? spent[Math.floor(spent.length / 2)] : 0;
+      let slowWrong = 0;
+      for (const q of mine) {
+        const r = per[q.id] || { status: "skipped", marks: 0 };
+        const secs = times[q.id] || 0;
+        const status = r.status === "partial" ? "wrong" : r.status;
+        used += secs;
+        if (r.marks < 0) negative += r.marks;
+        const subj = q.subject || "General", topic = `${subj} · ${q.topic || "General"}`;
+        if (r.marks < 0) negBySubject[subj] = (negBySubject[subj] || 0) + r.marks;
+        timeBySubject[subj] = (timeBySubject[subj] || 0) + secs;
+        timeByTopic[topic] = (timeByTopic[topic] || 0) + secs;
+        timeByStatus[status] += secs;
+        const t = byType[q.type] || (byType[q.type] = blank());
+        t[r.status] += 1; t.total += 1; t.secs += secs;
+        if (status === "wrong" && median && secs > 2 * median) slowWrong += 1;
       }
       const avg = avgs.find((x) => x.test_id === a.test_id);
       return {
-        id: a.id, testId: a.test_id, title: a.title, series: a.series_title, kind: a.kind,
-        submittedAt: a.submitted_at, score: a.score, max: a.max_score,
+        id: a.id, testId: a.test_id, title: a.title, series: a.series_title, seriesId: a.series_id, exam: a.exam, kind: a.kind,
+        durationMin: a.duration_min, startedAt: a.started_at, submittedAt: a.submitted_at, score: a.score, max: a.max_score,
         correct: b.correct || 0, wrong: b.wrong || 0, partial: b.partial || 0, skipped: b.skipped || 0,
-        bySubject: b.bySubject || {}, byTopic: b.byTopic || {}, timeBySubject: time,
+        bySubject: b.bySubject || {}, byTopic: b.byTopic || {}, byType,
+        timeBySubject, timeByTopic, timeByStatus, timeUsed: used, negBySubject,
+        negative: Math.round(negative * 100) / 100, slowWrong,
         batchAvg: avg && avg.n >= MIN_FOR_AVERAGE ? Math.round(avg.pct) : null,
       };
     }),

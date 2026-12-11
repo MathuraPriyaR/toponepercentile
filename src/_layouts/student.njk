@@ -14,6 +14,7 @@ eleventyExcludeFromCollections: true
 <div class="shell" data-shell>
   <aside class="shell-side" aria-label="Test Series">
     <div class="shell-brand">{% set light = false %}{% include "logo.njk" %}<span class="shell-product">Test Series</span></div>
+    <label class="exam-switch" data-exam-switch hidden><span>Preparing for</span><select data-exam-select aria-label="Exam"></select></label>
     <nav class="shell-nav" aria-label="Test Series">
       {%- for it in items %}
       <a href="{{ it.url }}" class="c-{{ it.c }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 20) }}<span>{{ it.label }}</span></a>
@@ -32,6 +33,7 @@ eleventyExcludeFromCollections: true
 
   <header class="shell-top">
     {% set light = false %}{% set logoId = "top" %}{% include "logo.njk" %}
+    <label class="exam-switch exam-switch-top" data-exam-switch hidden><span class="sr-only">Exam</span><select data-exam-select aria-label="Exam"></select></label>
     <a class="avatar" href="/account/profile/" data-me-initial aria-label="Profile"></a>
   </header>
 

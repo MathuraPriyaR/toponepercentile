@@ -17,29 +17,60 @@ shellNav: analysis
   </div>
 
   <div data-body hidden>
+    <div class="seg" data-scope role="group" aria-label="Which tests">
+      <button type="button" data-scope-id="full">Full-length mocks</button><button type="button" data-scope-id="chapter">Chapter tests</button><button type="button" data-scope-id="all">All tests</button>
+    </div>
+
     <div class="tiles" data-tiles></div>
+
+    <section class="an-card c-blue card-accent" data-trend-card>
+      <div class="an-head"><h2>Score trend</h2><label class="switch"><input type="checkbox" data-show-subjects> Show subjects</label></div>
+      <p class="an-note">Your score as a percentage of the maximum, test by test. The grey line is the batch average, shown once at least 3 students have taken a test.</p>
+      <div class="chart" data-chart></div>
+      <ul class="chart-legend" data-legend></ul>
+    </section>
 
     <section class="an-card c-orange card-accent">
       <h2>Where you can gain the most</h2>
-      <p class="an-note">Topics ordered by marks lost (wrong answers and questions left out), across all your tests.</p>
-      <ol class="gain-list" data-gain></ol>
-    </section>
-
-    <section class="an-card c-blue card-accent">
-      <h2>Test by test</h2>
-      <p class="an-note" data-avg-note>Your score as a percentage. The marker shows the batch average once at least 3 students have taken the test.</p>
-      <ul class="trend" data-trend></ul>
+      <p class="an-note">Topics ordered by marks lost: wrong answers (including negative marks) plus questions left out.</p>
+      <div class="table-wrap"><table class="app-table" data-gain-table></table></div>
     </section>
 
     <section class="an-card c-green card-accent">
       <h2>Subjects</h2>
+      <p class="an-note">Accuracy is right answers out of the questions you answered. Attempt rate is how many questions you answered at all. Trend compares your latest test with your average before it.</p>
       <div class="table-wrap"><table class="app-table" data-subjects></table></div>
     </section>
+
+    <div class="an-two">
+      <section class="an-card c-yellow card-accent">
+        <h2>Time</h2>
+        <p class="an-note">Where your minutes went across these tests.</p>
+        <div class="stack" data-time-stack></div>
+        <ul class="facts" data-time-facts></ul>
+      </section>
+      <section class="an-card c-blue card-accent">
+        <h2>Question types</h2>
+        <p class="an-note">How you do on each kind of question.</p>
+        <div class="table-wrap"><table class="app-table" data-types></table></div>
+      </section>
+    </div>
 
     <section class="an-card c-yellow card-accent">
       <h2>Topic strengths</h2>
       <div class="legend"><span class="lvl lvl-strong">Strong 75%+</span><span class="lvl lvl-mid">Getting there 50–74%</span><span class="lvl lvl-weak">Needs work below 50%</span></div>
-      <div class="topic-grid" data-topics></div>
+      <div data-topics></div>
+    </section>
+
+    <section class="an-card c-green card-accent" data-chapters-card>
+      <h2>Chapter tests</h2>
+      <p class="an-note" data-chapters-note></p>
+      <div class="chapter-grid" data-chapters></div>
+    </section>
+
+    <section class="an-card c-grey card-accent">
+      <h2>Test history</h2>
+      <div class="table-wrap"><table class="app-table" data-history></table></div>
     </section>
   </div>
 </div>
