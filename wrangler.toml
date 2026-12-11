@@ -1,0 +1,19 @@
+# Cloudflare Pages: the Eleventy site (_site) plus the /api functions in functions/.
+# Local:      npm run dev            (http://localhost:8788, local database in .wrangler/)
+# Secrets:    .dev.vars locally (see .dev.vars.example); Pages dashboard → Settings → Variables in production.
+name = "toponepercentile"
+pages_build_output_dir = "_site"
+compatibility_date = "2025-09-01"
+
+[vars]
+ENV = "production"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "top-db"
+database_id = "00000000-0000-0000-0000-000000000000" # replaced with the real id after `wrangler d1 create top-db`
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "QIMG"
+bucket_name = "top-question-images"

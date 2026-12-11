@@ -1,0 +1,30 @@
+---
+layout: base.njk
+permalink: /signup/
+title: Create a student account
+app: signup
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{%- from "icons.njk" import icon -%}
+<section class="section auth-section">
+  <div class="container">
+    <div class="auth-card auth-card-wide" data-app="signup">
+      <p class="eyebrow">TOP Test Series</p>
+      <h1>Create a student account</h1>
+      <p class="auth-lede">After you sign up, TOP checks your details and unlocks your test series.</p>
+      <div class="auth-google" data-google hidden>
+        <a class="btn btn-google btn-block" href="/api/auth/google/start">{{ icon("google", 20) }} Sign up with Google</a>
+        <p class="auth-or"><span>or with email</span></p>
+      </div>
+      <form data-form novalidate>
+        {% include "profile-fields.njk" %}
+        <div class="field"><label for="su-email">Student's email</label><input id="su-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="su-pw">Password <span class="optional">(at least 8 characters)</span></label><input id="su-pw" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      </form>
+      <p class="auth-links">Already have an account? <a href="/login/">Log in</a></p>
+    </div>
+  </div>
+</section>

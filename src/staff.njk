@@ -1,0 +1,57 @@
+---
+layout: base.njk
+permalink: /staff/
+title: Staff panel
+app: staff
+noindex: true
+eleventyExcludeFromCollections: true
+---
+<section class="section app-section">
+  <div class="container" data-app="staff">
+    <div class="acc-head">
+      <div><p class="eyebrow">TOP Test Series</p><h1>Staff panel</h1></div>
+      <div class="acc-actions"><a href="/account/" class="btn btn-outline btn-sm">My tests</a></div>
+    </div>
+    <p class="app-loading" data-loading>Loading…</p>
+    <div class="staff-tabs" role="tablist" data-tabs hidden>
+      <button role="tab" data-tab="students" aria-selected="true">Students <span class="count" data-pending-count></span></button>
+      <button role="tab" data-tab="tests" aria-selected="false">Test series</button>
+      <button role="tab" data-tab="results" aria-selected="false">Results</button>
+    </div>
+    <p class="app-alert" data-alert hidden></p>
+
+    <div data-panel="students" hidden>
+      <div class="staff-filter"><label><input type="checkbox" data-only-pending> Show only students waiting for approval</label></div>
+      <div class="table-wrap"><table class="app-table staff-table" data-students></table></div>
+    </div>
+
+    <div data-panel="tests" hidden>
+      <div class="staff-grid">
+        <form class="app-panel" data-new-series novalidate>
+          <h2>New test series</h2>
+          <div class="field"><label>Title</label><input name="title" required placeholder="JEE Main 2027 Mock Series"></div>
+          <div class="field"><label>Short name for links</label><input name="slug" required placeholder="jee-main-2027" pattern="[a-z0-9-]+"></div>
+          <div class="field"><label>Exam pattern</label><select name="exam"><option value="JEE_MAIN">JEE Main</option><option value="JEE_ADV">JEE Advanced</option><option value="NEET">NEET</option><option value="BOARDS">Boards</option><option value="OLYMPIAD">Olympiad</option><option value="OTHER">Other</option></select></div>
+          <p class="form-error" data-error hidden></p>
+          <button class="btn btn-primary" type="submit">Create series</button>
+        </form>
+        <form class="app-panel" data-import novalidate>
+          <h2>Import a test</h2>
+          <p class="field-help">Upload a test file (.json). New tests stay hidden from students until you publish them. <a href="https://github.com/MathuraPriyaR/toponepercentile/blob/main/docs/test-format.md" target="_blank" rel="noopener">File format</a></p>
+          <div class="field"><label>Series</label><select name="seriesId" data-series-select required></select></div>
+          <div class="field"><label>Test file</label><input type="file" name="file" accept=".json,application/json" required></div>
+          <label class="check-field"><input type="checkbox" name="replace"><span>Replace a test with the same name (only if nobody has taken it)</span></label>
+          <p class="form-error" data-error hidden></p>
+          <button class="btn btn-primary" type="submit">Import</button>
+        </form>
+      </div>
+      <div data-series-list></div>
+    </div>
+
+    <div data-panel="results" hidden>
+      <div class="staff-filter"><label>Test <select data-result-test><option value="">All tests</option></select></label>
+        <button type="button" class="btn btn-outline btn-sm" data-export>Download CSV</button></div>
+      <div class="table-wrap"><table class="app-table staff-table" data-attempts></table></div>
+    </div>
+  </div>
+</section>

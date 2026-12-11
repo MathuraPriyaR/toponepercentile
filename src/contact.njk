@@ -18,7 +18,7 @@ lede: Tell us about your child on WhatsApp or email. We reply within 12 hours.
     </div>
     <div>
       <ul class="contact-cards">
-        <li><a href="https://wa.me/{{ contact.whatsapp | digits }}" target="_blank" rel="noopener" class="contact-card" data-track="whatsapp_click">{{ icon("whatsapp", 24) }}<span><strong>WhatsApp</strong>{{ contact.phone }} (messages only)</span></a></li>
+        <li><a href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ ('Hi, I would like to know more about Top One Percentile coaching.') | urlencode }}" target="_blank" rel="noopener" class="contact-card" data-track="whatsapp_click">{{ icon("whatsapp", 24) }}<span><strong>WhatsApp</strong>{{ contact.phone }} (messages only)</span></a></li>
         <li><a href="mailto:{{ contact.email }}" class="contact-card">{{ icon("mail", 24) }}<span><strong>Email</strong>{{ contact.email }}</span></a></li>
         <li><div class="contact-card">{{ icon("clock", 24) }}<span><strong>Hours</strong>{{ contact.working_hours }}</span></div></li>
       </ul>

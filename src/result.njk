@@ -1,0 +1,37 @@
+---
+layout: base.njk
+permalink: /result/
+title: Test result
+app: result
+noindex: true
+eleventyExcludeFromCollections: true
+katex: true
+---
+<section class="section app-section">
+  <div class="container" data-app="result">
+    <p class="app-loading" data-loading>Loading your result…</p>
+    <div class="app-panel" data-error-panel hidden><p data-error-text></p><a class="btn btn-primary" href="/account/">Back to My tests</a></div>
+    <div data-result hidden>
+      <p class="back-link"><a href="/account/">&larr; My tests</a></p>
+      <p class="eyebrow" data-series></p>
+      <h1 data-title></h1>
+      <div class="res-score">
+        <div class="res-big"><strong data-score></strong><span data-max></span></div>
+        <ul class="res-counts" data-counts></ul>
+      </div>
+      <h2 class="res-h">By subject</h2>
+      <div class="table-wrap"><table class="app-table" data-subjects></table></div>
+      <h2 class="res-h">Topics to work on</h2>
+      <p class="res-note">Weakest topics first.</p>
+      <div class="table-wrap"><table class="app-table" data-topics></table></div>
+      <div data-review-wrap>
+        <h2 class="res-h">Question review</h2>
+        <div class="res-filter" data-filter role="group" aria-label="Show">
+          <button type="button" class="is-on" data-f="all">All</button><button type="button" data-f="wrong">Wrong</button><button type="button" data-f="skipped">Skipped</button><button type="button" data-f="correct">Correct</button>
+        </div>
+        <ol class="res-questions" data-questions></ol>
+      </div>
+      <p class="app-alert" data-locked hidden>Answers and solutions will appear here once TOP releases them.</p>
+    </div>
+  </div>
+</section>

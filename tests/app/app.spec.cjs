@@ -1,0 +1,306 @@
+// Student accounts, access control and the online test engine.
+//   npm run test:app   (starts a throwaway local server + database on port 8789)
+const { test, expect, request: pwRequest } = require("@playwright/test");
+
+const BASE = "http://localhost:8789";
+const ORIGIN = { Origin: BASE };
+const STUDENT = { email: "student@local.test", password: "student-pass-123" };
+const ADMIN = { email: "admin@local.test", password: "admin-pass-123" };
+
+// A fresh API client with its own cookies, logged in as `who` (or anonymous).
+async function client(who) {
+  const ctx = await pwRequest.newContext({ baseURL: BASE, extraHTTPHeaders: ORIGIN });
+  if (who) {
+    const r = await ctx.post("/api/auth/login", { data: who });
+    expect(r.status(), `login ${who.email}`).toBe(200);
+  }
+  return ctx;
+}
+function newStudent(ctx, email) {
+  return ctx.post("/api/auth/signup", { data: {
+    name: "New Student", email, password: "new-pass-123", class: "Class 11", parent_email: "parent@x.test", consent: true } });
+}
+// Sign up a student, approve them and unlock the sample series.
+async function approvedStudent(email) {
+  const a = await client(ADMIN);
+  const s = await client();
+  const { user } = await (await newStudent(s, email)).json();
+  await a.patch(`/api/admin/users/${user.id}`, { data: { status: "approved" } });
+  await a.post("/api/admin/grants", { data: { userId: user.id, seriesId: 1 } });
+  return { a, s, user };
+}
+async function uiLogin(page, who) {
+  await page.goto("/login/");
+  await page.fill("#li-email", who.email);
+  await page.fill("#li-pw", who.password);
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/account/");
+}
+
+test.describe("sign-up and login", () => {
+  test("sign-up validates the form and needs parent consent", async () => {
+    const c = await client();
+    const base = { name: "A", email: "a1@x.test", password: "longenough", class: "Class 11", parent_email: "p@x.test" };
+    expect((await (await c.post("/api/auth/signup", { data: { ...base, consent: false } })).json()).field).toBe("consent");
+    expect((await (await c.post("/api/auth/signup", { data: { ...base, password: "short", consent: true } })).json()).field).toBe("password");
+    expect((await (await c.post("/api/auth/signup", { data: { ...base, class: "Class 5", consent: true } })).json()).field).toBe("class");
+    expect((await (await c.post("/api/auth/signup", { data: { ...base, email: "bad", consent: true } })).json()).field).toBe("email");
+  });
+
+  test("new sign-up is pending, gets a verification email and cannot start tests", async () => {
+    const c = await client();
+    const r = await newStudent(c, "fresh1@x.test");
+    expect(r.status()).toBe(201);
+    const { user } = await r.json();
+    expect(user.status).toBe("pending");
+    expect(user.emailVerified).toBe(false);
+    expect((await newStudent(c, "fresh1@x.test")).status(), "duplicate email").toBe(409);
+    expect((await (await c.get("/api/series")).json()).pending).toBe(true);
+    expect((await c.post("/api/tests/1/start")).status()).toBe(403);
+
+    const { emails } = await (await c.get("/api/dev/outbox?to=fresh1@x.test")).json();
+    const token = emails[0].body.match(/verify\/\?token=([\w-]+)/)[1];
+    expect((await c.post("/api/auth/verify", { data: { token } })).status()).toBe(200);
+    expect((await c.post("/api/auth/verify", { data: { token } })).status(), "link works once").toBe(400);
+    expect((await (await c.get("/api/auth/me")).json()).user.emailVerified).toBe(true);
+  });
+
+  test("wrong password is refused and repeated attempts are rate-limited", async () => {
+    const c = await client();
+    const first = await c.post("/api/auth/login", { data: { email: "pending@local.test", password: "wrong" } });
+    expect(first.status()).toBe(401);
+    let last;
+    for (let i = 0; i < 9; i++) last = await c.post("/api/auth/login", { data: { email: "pending@local.test", password: "wrong-" + i } });
+    expect(last.status()).toBe(429);
+  });
+
+  test("forgot password: reset link sets a new password and logs out other devices", async () => {
+    const other = await client();
+    await newStudent(other, "reset1@x.test");
+    const c = await client();
+    expect((await (await c.post("/api/auth/forgot", { data: { email: "reset1@x.test" } })).json()).ok).toBe(true);
+    expect((await (await c.post("/api/auth/forgot", { data: { email: "nobody@x.test" } })).json()).message, "same answer for unknown emails")
+      .toMatch(/If an account exists/);
+    const { emails } = await (await c.get("/api/dev/outbox?to=reset1@x.test")).json();
+    const token = emails.find((e) => /Reset/.test(e.subject)).body.match(/reset\/\?token=([\w-]+)/)[1];
+    expect((await c.post("/api/auth/reset", { data: { token, password: "brand-new-pass" } })).status()).toBe(200);
+    expect((await (await other.get("/api/auth/me")).json()).user, "old session ended").toBeNull();
+    expect((await c.post("/api/auth/login", { data: { email: "reset1@x.test", password: "brand-new-pass" } })).status()).toBe(200);
+  });
+
+  test("logout ends the session", async () => {
+    const c = await client(STUDENT);
+    expect((await (await c.get("/api/auth/me")).json()).user.email).toBe(STUDENT.email);
+    await c.post("/api/auth/logout");
+    expect((await (await c.get("/api/auth/me")).json()).user).toBeNull();
+  });
+
+  test("requests from another website are blocked", async () => {
+    const c = await pwRequest.newContext({ baseURL: BASE, extraHTTPHeaders: { Origin: "https://evil.example" } });
+    expect((await c.post("/api/auth/login", { data: STUDENT })).status()).toBe(403);
+  });
+
+  test("login page in the browser, with a wrong then a right password", async ({ page }) => {
+    await page.goto("/login/");
+    await page.fill("#li-email", STUDENT.email);
+    await page.fill("#li-pw", "nope-nope");
+    await page.click("button[type=submit]");
+    await expect(page.locator("[data-error]")).toHaveText(/incorrect/);
+    await page.fill("#li-pw", STUDENT.password);
+    await page.click("button[type=submit]");
+    await page.waitForURL("**/account/");
+    await expect(page.locator(".series-card")).toContainText("Sample JEE Main Series");
+    await expect(page.locator("[data-pending]")).toBeHidden();
+    await expect(page.locator("[data-staff-link]")).toBeHidden();
+    await page.goto("/");
+    await expect(page.locator("[data-login-link]").first()).toHaveText(/My tests/);
+  });
+
+  test("sign-up in the browser leads to 'Waiting for approval'", async ({ page }) => {
+    await page.goto("/signup/");
+    await page.fill("#pf-name", "Browser Student");
+    await page.selectOption("#pf-class", "Class 12");
+    await page.fill("#pf-parent", "parent@x.test");
+    await page.fill("#su-email", "browser1@x.test");
+    await page.fill("#su-pw", "browser-pass-1");
+    await page.click("button[type=submit]");
+    await expect(page.locator("[data-error]")).toContainText(/parent or guardian/);
+    await page.check("input[name=consent]");
+    await page.click("button[type=submit]");
+    await page.waitForURL("**/account/");
+    await expect(page.locator("[data-pending]")).toBeVisible();
+    await expect(page.locator("[data-verify]")).toBeVisible();
+  });
+
+  test("account pages send logged-out visitors to login", async ({ page }) => {
+    await page.goto("/account/");
+    await page.waitForURL(/\/login\/\?next=%2Faccount%2F/);
+  });
+});
+
+test.describe("admin", () => {
+  test("only admins reach the staff API", async () => {
+    expect((await (await client()).get("/api/admin/users")).status()).toBe(401);
+    expect((await (await client(STUDENT)).get("/api/admin/users")).status()).toBe(403);
+    expect((await (await client(ADMIN)).get("/api/admin/users")).status()).toBe(200);
+  });
+
+  test("approve a student and unlock a series", async () => {
+    const s = await client();
+    const { user } = await (await newStudent(s, "approve1@x.test")).json();
+    const a = await client(ADMIN);
+    expect((await a.patch(`/api/admin/users/${user.id}`, { data: { status: "approved" } })).status()).toBe(200);
+    expect((await (await s.get("/api/series")).json()).series).toEqual([]);
+    expect((await s.post("/api/tests/1/start")).status(), "no grant yet").toBe(403);
+    expect((await a.post("/api/admin/grants", { data: { userId: user.id, seriesId: 1 } })).status()).toBe(200);
+    expect((await (await s.get("/api/series")).json()).series[0].tests[0].status).toBe("open");
+    expect((await a.delete("/api/admin/grants", { data: { userId: user.id, seriesId: 1 } })).status()).toBe(200);
+    expect((await s.post("/api/tests/1/start")).status(), "grant removed").toBe(403);
+  });
+
+  test("blocking logs the student out", async () => {
+    const s = await client();
+    const { user } = await (await newStudent(s, "block1@x.test")).json();
+    const a = await client(ADMIN);
+    await a.patch(`/api/admin/users/${user.id}`, { data: { status: "blocked" } });
+    expect((await (await s.get("/api/auth/me")).json()).user).toBeNull();
+    expect((await s.post("/api/auth/login", { data: { email: "block1@x.test", password: "new-pass-123" } })).status()).toBe(403);
+  });
+
+  test("import validates the file and hides new tests until published", async () => {
+    const a = await client(ADMIN);
+    const bad = await a.post("/api/admin/tests", { data: { seriesId: 1, test: { slug: "x-1", title: "X", duration_min: 10, sections: [{ name: "P" }],
+      questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 7 }] } } });
+    expect(bad.status()).toBe(400);
+    expect((await bad.json()).error).toMatch(/Question 1/);
+    const good = await a.post("/api/admin/tests", { data: { seriesId: 1, test: { slug: "import-1", title: "Imported", duration_min: 10, sections: [{ name: "P", subject: "Physics" }],
+      questions: [{ type: "single", body: "2+2?", options: ["3", "4"], answer: 1, topic: "Arithmetic" }] } } });
+    expect(good.status()).toBe(201);
+    const { testId } = await good.json();
+    const s = await client(STUDENT);
+    const titles = async () => (await (await s.get("/api/series")).json()).series[0].tests.map((t) => t.title);
+    expect(await titles()).not.toContain("Imported");
+    expect((await s.post(`/api/tests/${testId}/start`)).status()).toBe(404);
+    await a.patch(`/api/admin/tests/${testId}`, { data: { published: true } });
+    expect(await titles()).toContain("Imported");
+    expect((await a.post("/api/admin/tests", { data: { seriesId: 1, test: { slug: "import-1", title: "Again", duration_min: 10, sections: [{ name: "P" }],
+      questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 0 }] } } })).status(), "same slug needs replace").toBe(409);
+    await a.patch(`/api/admin/tests/${testId}`, { data: { published: false } });
+  });
+});
+
+test.describe("taking a test", () => {
+  test("questions never include answers or solutions before submitting", async () => {
+    const { s } = await approvedStudent("leak1@x.test");
+    const d = await (await s.post("/api/tests/1/start")).json();
+    expect(d.questions.length).toBe(6);
+    for (const q of d.questions) {
+      expect(q).not.toHaveProperty("answer");
+      expect(q).not.toHaveProperty("solution");
+      expect(q).not.toHaveProperty("topic");
+    }
+    expect((await s.get(`/api/attempts/${d.attempt.id}`)).status(), "no result while in progress").toBe(409);
+  });
+
+  test("full attempt is scored correctly and answers lock after submitting", async () => {
+    const { s } = await approvedStudent("score1@x.test");
+    const d = await (await s.post("/api/tests/1/start")).json();
+    const ids = d.questions.map((q) => q.id);
+    const put = (i, v, r) => s.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: ids[i], v, r } });
+    // Sample key: Q1 C(2) · Q2 9 · Q3 B(1) · Q4 A+C [0,2] · Q5 B(1) · Q6 3
+    expect((await put(0, 2)).status()).toBe(200);       // +4
+    expect((await put(1, "9")).status()).toBe(200);     // +4
+    expect((await put(2, 0)).status()).toBe(200);       // −1
+    expect((await put(3, [0])).status()).toBe(200);     // −2 (multi, no partial marks in JEE Main)
+    expect((await put(4, 1, true)).status()).toBe(200); // +4, marked for review
+    expect((await put(5, "abc")).status(), "not a number").toBe(400);
+    expect((await put(0, 7)).status(), "option out of range").toBe(400);
+    const again = await (await s.post("/api/tests/1/start")).json();
+    expect(again.attempt.id, "resumes, not a new attempt").toBe(d.attempt.id);
+    expect(again.attempt.answers[ids[4]]).toEqual({ v: 1, r: true });
+    const sub = await (await s.post(`/api/attempts/${d.attempt.id}/submit`)).json();
+    expect(sub.score).toBe(9);
+    expect(sub.maxScore).toBe(24);
+    expect((await put(5, "3")).status(), "locked after submit").toBe(409);
+    const res = await (await s.get(`/api/attempts/${d.attempt.id}`)).json();
+    expect(res.breakdown.correct).toBe(3);
+    expect(res.breakdown.byTopic["Physics · Kinematics"].score).toBe(4);
+    expect(res.questions[0].answer).toEqual([2]);
+    expect(res.questions[0].solution).toBeTruthy();
+    expect((await (await s.post("/api/tests/1/start")).json()).done, "one attempt per test").toBe(true);
+  });
+
+  test("answers after the deadline are refused and the attempt is auto-submitted", async () => {
+    const { s } = await approvedStudent("late1@x.test");
+    const d = await (await s.post("/api/tests/1/start")).json();
+    await s.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: d.questions[0].id, v: 2 } });
+    await s.post("/api/dev/expire", { data: { attemptId: d.attempt.id } });
+    expect((await s.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: d.questions[1].id, v: "9" } })).status()).toBe(409);
+    const res = await (await s.get(`/api/attempts/${d.attempt.id}`)).json();
+    expect(res.attempt.score, "only the answer saved in time counts").toBe(4);
+  });
+
+  test("students cannot see or change each other's attempts", async () => {
+    const one = (await approvedStudent("peer1@x.test")).s;
+    const two = (await approvedStudent("peer2@x.test")).s;
+    const d = await (await one.post("/api/tests/1/start")).json();
+    expect((await two.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: d.questions[0].id, v: 1 } })).status()).toBe(404);
+    expect((await two.post(`/api/attempts/${d.attempt.id}/submit`)).status()).toBe(404);
+    await one.post(`/api/attempts/${d.attempt.id}/submit`);
+    expect((await two.get(`/api/attempts/${d.attempt.id}`)).status()).toBe(404);
+  });
+
+  test("answers stay hidden until released", async () => {
+    const { a, s } = await approvedStudent("release1@x.test");
+    await a.patch("/api/admin/tests/1", { data: { answersReleased: false } });
+    const d = await (await s.post("/api/tests/1/start")).json();
+    await s.post(`/api/attempts/${d.attempt.id}/submit`);
+    expect((await (await s.get(`/api/attempts/${d.attempt.id}`)).json()).questions).toBeNull();
+    await a.patch("/api/admin/tests/1", { data: { answersReleased: true } });
+    expect((await (await s.get(`/api/attempts/${d.attempt.id}`)).json()).questions.length).toBe(6);
+  });
+
+  test("exam player in the browser: answer, reload, submit, see the result", async ({ page }) => {
+    await approvedStudent("ui1@x.test");
+    await uiLogin(page, { email: "ui1@x.test", password: "new-pass-123" });
+    await page.click("text=Start test");
+    await page.click("[data-begin]");
+    await expect(page.locator("[data-timer]")).toHaveText(/^(19|20):\d\d$/);
+    await page.locator(".opt").nth(2).click();
+    await expect(page.locator("[data-save-state]")).toHaveText("All answers saved");
+    await page.click("[data-next]");
+    await page.fill(".q-num", "9");
+    await page.click("[data-review]"); // straight away: the typed answer must stay with question 2
+    await expect(page.locator("[data-qnum]")).toHaveText("Question 3 of 6");
+    await expect(page.locator("[data-save-state]")).toHaveText("All answers saved");
+    page.once("dialog", (d) => d.accept()); // the "leave this page?" prompt
+    await page.reload();
+    await expect(page.locator(".pal-btn.is-answered")).toHaveCount(2);
+    await page.click("[data-sections] button:has-text('Chemistry')");
+    await expect(page.locator("[data-qnum]")).toHaveText("Question 3 of 6");
+    await page.click("[data-submit]");
+    await expect(page.locator("[data-confirm-text]")).toContainText("Answered 2 of 6");
+    await page.click("[data-confirm-submit]");
+    await page.waitForURL("**/result/**");
+    await expect(page.locator("[data-score]")).toHaveText("8");
+    await expect(page.locator("[data-topics] tbody tr")).toHaveCount(6);
+    await expect(page.locator(".katex").first()).toBeVisible();
+    await page.click("[data-f=skipped]");
+    await expect(page.locator(".rq:visible")).toHaveCount(4);
+  });
+
+  test("staff panel: approve a waiting student in the browser", async ({ page }) => {
+    await newStudent(await client(), "wait1@x.test");
+    await uiLogin(page, ADMIN);
+    await page.goto("/staff/");
+    await page.check("[data-only-pending]");
+    const row = page.locator(".staff-table tr", { hasText: "wait1@x.test" });
+    await row.locator("button", { hasText: "Approve" }).click();
+    await expect(page.locator(".staff-table tr", { hasText: "wait1@x.test" })).toHaveCount(0);
+    await page.uncheck("[data-only-pending]");
+    const r2 = page.locator(".staff-table tr", { hasText: "wait1@x.test" });
+    await expect(r2.locator(".badge.status-approved")).toHaveText("approved");
+    await r2.locator("label.grant input").first().check();
+    await expect(r2.locator("label.grant input").first()).toBeChecked();
+  });
+});

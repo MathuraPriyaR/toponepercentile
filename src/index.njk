@@ -215,7 +215,7 @@ navKey: home
       <p>We will reply within {{ site.reply_time }} to understand their goals and invite you to a free demo class. No obligation.</p>
       {% set proofDark = true %}{% include "proof-line.njk" %}{% set proofDark = false %}
       <ul class="contact-list">
-        <li>{{ icon("whatsapp", 20) }}<a href="https://wa.me/{{ contact.whatsapp | digits }}" target="_blank" rel="noopener" data-track="whatsapp_click">WhatsApp {{ contact.phone }}</a></li>
+        <li>{{ icon("whatsapp", 20) }}<a href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ ('Hi, I would like to know more about Top One Percentile coaching.') | urlencode }}" target="_blank" rel="noopener" data-track="whatsapp_click">WhatsApp {{ contact.phone }}</a></li>
         <li>{{ icon("mail", 20) }}<a href="mailto:{{ contact.email }}" data-track="email_click">{{ contact.email }}</a></li>
         <li>{{ icon("pin", 20) }}<a href="{{ contact.map_link }}" target="_blank" rel="noopener">{{ contact.locality }}, {{ contact.city }} (get directions)</a></li>
         <li>{{ icon("clock", 20) }}<span>{{ contact.working_hours }}</span></li>

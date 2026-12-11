@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+ENV=local
+# Comma-separated emails that become admins on sign-up / login.
+ADMIN_EMAILS=admin@local.test
+# Google sign-in (optional locally; the button hides itself when these are empty).
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Email sending (optional locally; in local mode emails are printed to the terminal instead).
+RESEND_API_KEY=
+EMAIL_FROM=Top One Percentile <noreply@toponepercentile.com>

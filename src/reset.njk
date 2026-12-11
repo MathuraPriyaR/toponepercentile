@@ -1,0 +1,20 @@
+---
+layout: base.njk
+permalink: /reset/
+title: Set a new password
+app: reset
+noindex: true
+eleventyExcludeFromCollections: true
+---
+<section class="section auth-section">
+  <div class="container">
+    <div class="auth-card" data-app="reset">
+      <h1>Set a new password</h1>
+      <form data-form novalidate>
+        <div class="field"><label for="rs-pw">New password <span class="optional">(at least 8 characters)</span></label><input id="rs-pw" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Save password</button>
+      </form>
+    </div>
+  </div>
+</section>

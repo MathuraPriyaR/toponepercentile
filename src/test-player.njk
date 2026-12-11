@@ -1,0 +1,70 @@
+---
+layout: base.njk
+permalink: /test/
+title: Test
+app: exam
+noindex: true
+eleventyExcludeFromCollections: true
+exam: true
+katex: true
+---
+<div class="exam" data-app="exam">
+  <p class="app-loading" data-loading>Loading your test…</p>
+  <div class="app-panel exam-error" data-error-panel hidden><h2>Could not open this test</h2><p data-error-text></p><p><a class="btn btn-primary" href="/account/">Back to My tests</a></p></div>
+
+  <div class="exam-intro" data-intro hidden>
+    <div class="app-panel">
+      <p class="eyebrow" data-series></p>
+      <h1 data-title></h1>
+      <ul class="exam-facts" data-facts></ul>
+      <div class="exam-instructions" data-instructions></div>
+      <ul class="exam-rules">
+        <li>The timer keeps running if you close this page. Come back from <strong>My tests</strong> to continue.</li>
+        <li>Every answer is saved as soon as you choose it.</li>
+        <li>The test submits itself when time runs out.</li>
+      </ul>
+      <button class="btn btn-primary" type="button" data-begin>I'm ready. Start the test</button>
+      <a class="btn btn-outline" href="/account/">Not now</a>
+    </div>
+  </div>
+
+  <div class="exam-ui" data-ui hidden>
+    <header class="exam-bar">
+      <div class="exam-bar-title"><strong data-title></strong><span data-save-state class="save-state"></span></div>
+      <div class="exam-timer" data-timer aria-live="off">--:--</div>
+      <button type="button" class="btn btn-primary btn-sm" data-submit>Submit test</button>
+    </header>
+    <nav class="exam-sections" data-sections aria-label="Sections"></nav>
+    <div class="exam-body">
+      <main class="exam-q" id="main">
+        <div class="q-head"><strong data-qnum></strong><span class="q-marks" data-qmarks></span></div>
+        <div class="q-text" data-qbody></div>
+        <img class="q-img" data-qimg alt="" hidden>
+        <div class="q-answer" data-qanswer></div>
+        <div class="q-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-prev>Previous</button>
+          <button type="button" class="btn btn-outline btn-sm" data-clear>Clear</button>
+          <button type="button" class="btn btn-review btn-sm" data-review>Mark for review &amp; next</button>
+          <button type="button" class="btn btn-primary btn-sm" data-next>Save &amp; next</button>
+        </div>
+      </main>
+      <aside class="exam-palette" aria-label="Question palette">
+        <p class="pal-title" data-pal-title></p>
+        <div class="pal-grid" data-palette></div>
+        <ul class="pal-legend">
+          <li><span class="pal-dot is-answered"></span>Answered</li>
+          <li><span class="pal-dot is-seen"></span>Not answered</li>
+          <li><span class="pal-dot"></span>Not visited</li>
+          <li><span class="pal-dot is-review"></span>Marked for review</li>
+          <li><span class="pal-dot is-answered is-review"></span>Answered &amp; marked</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+
+  <dialog class="exam-dialog" data-confirm>
+    <h2>Submit the test?</h2>
+    <p data-confirm-text></p>
+    <div class="dialog-actions"><button type="button" class="btn btn-outline" data-cancel>Keep working</button><button type="button" class="btn btn-primary" data-confirm-submit>Submit</button></div>
+  </dialog>
+</div>

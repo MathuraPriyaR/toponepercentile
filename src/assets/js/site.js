@@ -10,6 +10,14 @@
     if (el && !el.closest("form")) track(el.getAttribute("data-track"), { page: location.pathname });
   });
 
+  // Logged-in students see "My tests" instead of "Student login" (top_li is a non-secret flag cookie).
+  if (/(?:^|;\s*)top_li=1/.test(document.cookie)) {
+    document.querySelectorAll("[data-login-link]").forEach(function (a) {
+      a.href = "/account/";
+      var t = a.querySelector("span"); if (t) t.textContent = "My tests";
+    });
+  }
+
   // Mobile nav
   var toggle = document.querySelector("[data-nav-toggle]");
   var nav = document.querySelector("[data-nav]");

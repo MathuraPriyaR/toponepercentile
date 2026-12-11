@@ -1,0 +1,30 @@
+---
+layout: base.njk
+permalink: /login/
+title: Student login
+app: login
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{%- from "icons.njk" import icon -%}
+<section class="section auth-section">
+  <div class="container">
+    <div class="auth-card" data-app="login">
+      <p class="eyebrow">TOP Test Series</p>
+      <h1>Student login</h1>
+      <p class="app-alert" data-alert hidden></p>
+      <div class="auth-google" data-google hidden>
+        <a class="btn btn-google btn-block" href="/api/auth/google/start">{{ icon("google", 20) }} Continue with Google</a>
+        <p class="auth-or"><span>or</span></p>
+      </div>
+      <form data-form novalidate>
+        <div class="field"><label for="li-email">Email</label><input id="li-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="li-pw">Password</label><input id="li-pw" name="password" type="password" autocomplete="current-password" required></div>
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Log in</button>
+      </form>
+      <p class="auth-links"><a href="/forgot/">Forgot password?</a></p>
+      <p class="auth-links">New to TOP Test Series? <a href="/signup/">Create an account</a></p>
+    </div>
+  </div>
+</section>

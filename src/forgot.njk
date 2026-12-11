@@ -1,0 +1,23 @@
+---
+layout: base.njk
+permalink: /forgot/
+title: Forgot password
+app: forgot
+noindex: true
+eleventyExcludeFromCollections: true
+---
+<section class="section auth-section">
+  <div class="container">
+    <div class="auth-card" data-app="forgot">
+      <h1>Forgot your password?</h1>
+      <p class="auth-lede">Enter your email and we will send you a link to set a new one.</p>
+      <p class="app-alert" data-alert hidden></p>
+      <form data-form novalidate>
+        <div class="field"><label for="fg-email">Email</label><input id="fg-email" name="email" type="email" autocomplete="email" required></div>
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Send reset link</button>
+      </form>
+      <p class="auth-links"><a href="/login/">Back to login</a></p>
+    </div>
+  </div>
+</section>

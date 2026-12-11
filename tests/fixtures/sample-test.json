@@ -1,0 +1,38 @@
+{
+  "_note": "SAMPLE questions for local testing only. Not a real TOP paper.",
+  "slug": "sample-01",
+  "title": "Sample Mock Test (local testing)",
+  "duration_min": 20,
+  "instructions": "SAMPLE TEST for checking the system.\nSingle-correct: +4 / −1. Numerical: +4 / 0. Multi-correct: +4 / −2 (no partial marks in JEE Main pattern).",
+  "sections": [
+    { "name": "Physics", "subject": "Physics" },
+    { "name": "Chemistry", "subject": "Chemistry" },
+    { "name": "Mathematics", "subject": "Mathematics" }
+  ],
+  "questions": [
+    { "section": 0, "type": "single", "topic": "Kinematics",
+      "body": "[SAMPLE] A car starts from rest with acceleration $a = 2\\,\\text{m/s}^2$. Distance covered in the first $5\\,\\text{s}$ is:",
+      "options": ["10 m", "20 m", "25 m", "50 m"], "answer": 2,
+      "solution": "$s = \\tfrac{1}{2}at^2 = \\tfrac{1}{2}(2)(25) = 25\\,\\text{m}$." },
+    { "section": 0, "type": "numerical", "topic": "Work and energy",
+      "body": "[SAMPLE] A $2\\,\\text{kg}$ body moves at $3\\,\\text{m/s}$. Its kinetic energy in joules is:",
+      "answer": { "value": 9, "tol": 0 },
+      "solution": "$K = \\tfrac{1}{2}mv^2 = \\tfrac{1}{2}(2)(9) = 9\\,\\text{J}$." },
+    { "section": 1, "type": "single", "topic": "Mole concept",
+      "body": "[SAMPLE] The number of moles in $36\\,\\text{g}$ of water ($M = 18\\,\\text{g/mol}$) is:",
+      "options": ["1", "2", "3", "18"], "answer": 1,
+      "solution": "$n = 36/18 = 2$." },
+    { "section": 1, "type": "multi", "topic": "Periodic table",
+      "body": "[SAMPLE] Which of these are noble gases?",
+      "options": ["Neon", "Nitrogen", "Argon", "Chlorine"], "answer": [0, 2], "marks": [4, -2],
+      "solution": "Neon and argon are in group 18." },
+    { "section": 2, "type": "single", "topic": "Quadratic equations",
+      "body": "[SAMPLE] The roots of $x^2 - 5x + 6 = 0$ are:",
+      "options": ["1 and 6", "2 and 3", "−2 and −3", "−1 and 6"], "answer": 1,
+      "solution": "$(x-2)(x-3) = 0$." },
+    { "section": 2, "type": "numerical", "topic": "Limits",
+      "body": "[SAMPLE] Evaluate $\\displaystyle \\lim_{x \\to 0} \\frac{\\sin 3x}{x}$.",
+      "answer": { "value": 3, "tol": 0 },
+      "solution": "$\\lim \\frac{\\sin 3x}{3x}\\cdot 3 = 3$." }
+  ]
+}

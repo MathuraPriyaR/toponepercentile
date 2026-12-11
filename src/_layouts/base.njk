@@ -11,7 +11,7 @@
   <title>{{ pageTitle }}</title>
   <meta name="description" content="{{ pageDesc }}">
   <link rel="canonical" href="{{ canonical }}">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="{{ 'noindex, nofollow' if noindex else 'index, follow' }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ site.name }}">
   <meta property="og:title" content="{{ title or site.name }}">
@@ -24,16 +24,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/site.css">
+  {%- if app %}
+  <link rel="stylesheet" href="/assets/css/app.css">
+  {%- if katex %}<link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">{% endif %}
+  {%- endif %}
   {%- if site.analytics.plausible_domain %}
   <script defer data-domain="{{ site.analytics.plausible_domain }}" src="https://plausible.io/js/script.js"></script>
   {%- endif %}
   {% include "schema-org.njk" %}
   {%- block head %}{% endblock %}
 </head>
-<body class="page-{{ pageClass or 'default' }}">
+<body class="page-{{ pageClass or 'default' }}{% if app %} app-page app-{{ app }}{% endif %}">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  {%- if site.test_series.live %}
+  {%- if site.test_series.live and not exam %}
   <div class="announce announce-live" role="region" aria-label="Announcement">
     <div class="container announce-inner">
       <p><span class="live-dot" aria-hidden="true"></span> <strong>{{ site.test_series.label }}</strong> {{ site.test_series.text }} <a href="{{ site.test_series.url or '/courses/' }}" data-track="test_series_click">Start now</a></p>
@@ -41,14 +45,14 @@
   </div>
   {%- endif %}
 
-  {% include "header.njk" %}
+  {% if not exam %}{% include "header.njk" %}{% endif %}
 
   <main id="main">
-    {%- if page.url != "/" %}{% include "admissions-strip.njk" %}{% endif %}
+    {%- if page.url != "/" and not app %}{% include "admissions-strip.njk" %}{% endif %}
     {{ content | safe }}
   </main>
 
-  {% include "footer.njk" %}
+  {% if not exam %}{% include "footer.njk" %}
 
   <nav class="mobile-bar" aria-label="Quick contact">
     <a href="mailto:{{ contact.email }}" data-track="email_click">{{ icon("mail", 20) }}<span>Email</span></a>
@@ -56,6 +60,14 @@
     <a href="/contact/#enquire" class="mb-demo" data-track="demo_cta">{{ icon("calendar", 20) }}<span>Book Demo</span></a>
   </nav>
 
+  {% endif %}
   <script src="/assets/js/site.js" defer></script>
+  {%- if app %}
+  {%- if katex %}
+  <script src="/assets/vendor/katex/katex.min.js" defer></script>
+  <script src="/assets/vendor/katex/contrib/auto-render.min.js" defer></script>
+  {%- endif %}
+  <script src="/assets/js/app.js" defer></script>
+  {%- endif %}
 </body>
 </html>

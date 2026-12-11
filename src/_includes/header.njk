@@ -21,6 +21,7 @@
         <li><a href="{{ item.url }}"{% if navKey == item.key %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
         {%- endif %}{% endfor %}
       </ul>
+      <a href="/login/" class="nav-login" data-login-link>{{ icon("user", 18) }}<span>Student login</span></a>
       <a href="/contact/#enquire" class="btn btn-primary btn-sm nav-cta" data-track="demo_cta">Book a Free Demo</a>
     </nav>
   </div>

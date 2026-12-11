@@ -19,6 +19,13 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "assets/images/uploads": "assets/images/uploads" });
   eleventyConfig.addPassthroughCopy("admin");
   eleventyConfig.addPassthroughCopy("CNAME");
+  // KaTeX (maths in test questions), self-hosted.
+  eleventyConfig.addPassthroughCopy({
+    "node_modules/katex/dist/katex.min.css": "assets/vendor/katex/katex.min.css",
+    "node_modules/katex/dist/katex.min.js": "assets/vendor/katex/katex.min.js",
+    "node_modules/katex/dist/contrib/auto-render.min.js": "assets/vendor/katex/contrib/auto-render.min.js",
+    "node_modules/katex/dist/fonts": "assets/vendor/katex/fonts",
+  });
   eleventyConfig.addPassthroughCopy({ "src/static": "/" });
 
   eleventyConfig.addFilter("digits", (s) => String(s || "").replace(/[^0-9]/g, ""));

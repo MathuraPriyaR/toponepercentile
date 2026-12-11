@@ -987,3 +987,27 @@ address { font-style: normal; margin-bottom: 8px; }
 @media (max-width: 900px) { .mail-toast { bottom: 84px; } }
 @media (prefers-reduced-motion: reduce) { .mail-toast { transition: none; } }
 .cc-meta { grid-template-columns: 1fr; }
+
+/* Carousel dots: each dot owns its own 24px tap area (they used to overlap) */
+.rc-dots { gap: 0; }
+.rc-dot, .rc-dot.is-active { width: 22px; height: 24px; background: transparent; display: grid; place-items: center; transition: width .25s; }
+.rc-dot.is-active { width: 34px; }
+.rc-dot::after { display: none; }
+.rc-dot::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.35); transition: width .25s, background .25s; }
+.rc-dot.is-active::before { width: 26px; background: var(--yellow); }
+
+/* Header: Student login / My tests link */
+.nav-login { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--navy-800); text-decoration: none; white-space: nowrap; }
+.nav-login:hover { color: var(--gold-600, #9a6b12); }
+
+/* Header fits with the Student login link: no wrapping; icon-only login link on smaller laptops */
+@media (min-width: 1100px) {
+  .site-nav a, .nav-cta { white-space: nowrap; }
+}
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .site-nav { gap: 14px; }
+  .site-nav ul { gap: 13px; }
+  .site-nav a:not(.btn) { font-size: .93rem; }
+  .nav-login span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nav-login { padding: 6px; border-radius: 50%; border: 1.5px solid var(--line); }
+}

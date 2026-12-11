@@ -1,0 +1,45 @@
+---
+layout: base.njk
+permalink: /account/
+title: My tests
+app: account
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{%- from "icons.njk" import icon -%}
+<section class="section app-section">
+  <div class="container" data-app="account">
+    <div class="acc-head">
+      <div><p class="eyebrow">TOP Test Series</p><h1 data-hello>My tests</h1></div>
+      <div class="acc-actions">
+        <a href="/staff/" class="btn btn-outline btn-sm" data-staff-link hidden>Staff panel</a>
+        <button type="button" class="btn btn-outline btn-sm" data-logout>Log out</button>
+      </div>
+    </div>
+    <p class="app-loading" data-loading>Loading…</p>
+    <p class="app-alert" data-verify hidden>Please confirm your email: we sent a link to <strong data-email></strong>. <button type="button" class="linklike" data-resend>Send it again</button></p>
+
+    <div class="app-panel" data-profile hidden>
+      <h2>Complete your profile</h2>
+      <p>We need a few details before TOP can unlock your tests.</p>
+      <form data-profile-form novalidate>
+        {% include "profile-fields.njk" %}
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </form>
+    </div>
+
+    <div class="app-panel app-pending" data-pending hidden>
+      {{ icon("clock", 28) }}
+      <div><h2>Waiting for approval</h2>
+      <p>Thanks for signing up. TOP will check your details and unlock your test series, usually within {{ site.reply_time or "a day" }}. Questions? <a href="https://wa.me/{{ contact.whatsapp | digits }}?text={{ 'Hi, I signed up for the TOP Test Series. Could you please approve my account?' | urlencode }}" target="_blank" rel="noopener">Message us on WhatsApp</a>.</p></div>
+    </div>
+
+    <div class="app-panel" data-empty hidden>
+      <h2>No test series unlocked yet</h2>
+      <p>Your account is approved. TOP will unlock your test series soon.</p>
+    </div>
+
+    <div data-series></div>
+  </div>
+</section>
