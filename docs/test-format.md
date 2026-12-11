@@ -8,6 +8,7 @@ Answers and solutions are stored only in the database, never on the public websi
 {
   "slug": "mock-01",
   "title": "JEE Main Mock Test 1",
+  "kind": "full",
   "duration_min": 180,
   "instructions": "Shown before the test starts. New lines are kept.",
   "opens_at": "2027-01-10T09:00:00+05:30",
@@ -36,6 +37,7 @@ Answers and solutions are stored only in the database, never on the public websi
 | Field | Notes |
 |---|---|
 | `slug` | Short name, lowercase letters, numbers and dashes. Unique within the series. |
+| `kind` | `"full"` (default) or `"chapter"`. Students see a Full length / Chapter tests switch only once a chapter test exists. |
 | `duration_min` | 1–600. The timer is kept by the server. |
 | `opens_at`, `closes_at` | Optional. Before/after these times students cannot start the test. |
 | `sections[].subject` | Used for the subject-wise report. A question can also set its own `subject`. |

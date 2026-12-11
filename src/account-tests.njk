@@ -1,0 +1,32 @@
+---
+layout: student.njk
+permalink: /account/tests/
+title: Tests · Test Series
+app: tests
+shellNav: tests
+---
+{%- from "icons.njk" import icon -%}
+<div class="shell-page" data-app="tests">
+  <h1 class="shell-h1">Tests</h1>
+  <p class="shell-sub" data-sub>Your unlocked test series</p>
+  <p class="app-loading" data-loading>Loading…</p>
+  <div class="app-panel app-pending" data-pending hidden>{{ icon("clock", 28) }}<div><h2>Waiting for approval</h2><p>Your tests will appear here once TOP approves your account.</p></div></div>
+  <div class="app-panel" data-empty hidden><h2>No test series unlocked yet</h2><p>Your account is approved. TOP will unlock your test series soon.</p></div>
+
+  <div data-browser hidden>
+    <div class="seg" data-series-tabs role="group" aria-label="Test series" hidden></div>
+    <div class="seg" data-kind-tabs role="group" aria-label="Type of test" hidden>
+      <button type="button" class="is-on" data-kind="full">Full length</button><button type="button" data-kind="chapter">Chapter tests</button>
+    </div>
+    <div class="test-tools">
+      <div class="chips" data-filters role="group" aria-label="Show">
+        <button type="button" class="is-on" data-filter="all">All <span></span></button>
+        <button type="button" data-filter="todo">Not attempted <span></span></button>
+        <button type="button" data-filter="done">Attempted <span></span></button>
+      </div>
+      <label class="search">{{ icon("search", 18) }}<span class="sr-only">Search tests</span><input type="search" placeholder="Search tests" data-search></label>
+    </div>
+    <ul class="test-cards" data-list></ul>
+    <p class="muted" data-none hidden>No tests match.</p>
+  </div>
+</div>

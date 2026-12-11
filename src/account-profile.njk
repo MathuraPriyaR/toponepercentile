@@ -1,0 +1,51 @@
+---
+layout: student.njk
+permalink: /account/profile/
+title: Profile · Test Series
+app: profile
+shellNav: profile
+---
+{%- from "icons.njk" import icon -%}
+{%- set wa = contact.whatsapp | digits -%}
+<div class="shell-page" data-app="profile">
+  <h1 class="shell-h1">Profile</h1>
+  <p class="shell-sub">Your account and settings</p>
+  <p class="app-loading" data-loading>Loading…</p>
+  <div data-body hidden>
+    <div class="me-card">
+      <span class="avatar avatar-lg" data-initial aria-hidden="true"></span>
+      <div><strong data-name></strong><span data-email></span><span data-class></span></div>
+    </div>
+
+    <section class="an-card">
+      <h2>Your details</h2>
+      <form data-details novalidate class="form-narrow">
+        <div class="field"><label for="pr-name">Student's full name</label><input id="pr-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="field"><label for="pr-class">Class</label>
+          <select id="pr-class" name="class" required><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option></select></div>
+        <div class="field"><label for="pr-parent">Parent's email</label><input id="pr-parent" name="parent_email" type="email" autocomplete="off" required></div>
+        <p class="form-error" data-error hidden></p>
+        <p class="form-ok" data-ok hidden>Saved.</p>
+        <button class="btn btn-primary btn-sm" type="submit">Save details</button>
+      </form>
+    </section>
+
+    <section class="an-card">
+      <h2 data-pw-title>Change password</h2>
+      <form data-password novalidate class="form-narrow">
+        <div class="field" data-current-field><label for="pr-cur">Current password</label><input id="pr-cur" name="current" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="pr-new">New password</label><input id="pr-new" name="password" type="password" autocomplete="new-password" minlength="8" required><p class="field-help">At least 8 characters. You stay logged in here; other devices are logged out.</p></div>
+        <p class="form-error" data-error hidden></p>
+        <p class="form-ok" data-ok hidden>Password saved.</p>
+        <button class="btn btn-primary btn-sm" type="submit">Save password</button>
+      </form>
+    </section>
+
+    <section class="an-card settings-list">
+      <a href="https://wa.me/{{ wa }}?text={{ 'Hi, I need help with the TOP Test Series.' | urlencode }}" target="_blank" rel="noopener"><strong>Help and support</strong><span>Message TOP on WhatsApp</span></a>
+      <a href="/privacy/"><strong>Privacy notice</strong><span>What TOP stores and why</span></a>
+      <a href="https://wa.me/{{ wa }}?text={{ 'Hi, please delete my TOP Test Series account and its data.' | urlencode }}" target="_blank" rel="noopener"><strong>Delete account</strong><span>Ask TOP to delete your account and results</span></a>
+      <button type="button" data-logout><strong>Log out</strong><span>Sign out on this device</span></button>
+    </section>
+  </div>
+</div>

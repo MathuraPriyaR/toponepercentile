@@ -23,9 +23,9 @@ export async function onRequestPost({ env, data, params }) {
   const questions = await loadQuestions(env, test.id);
   return json({
     serverNow: t,
-    test: { id: test.id, title: test.title, series: test.series_title, exam: test.exam, durationMin: test.duration_min,
+    test: { id: test.id, title: test.title, series: test.series_title, exam: test.exam, durationMin: test.duration_min, kind: test.kind,
             instructions: test.instructions, sections: JSON.parse(test.sections) },
-    attempt: { id: attempt.id, deadline: attempt.deadline, answers: JSON.parse(attempt.answers || "{}") },
+    attempt: { id: attempt.id, deadline: attempt.deadline, answers: JSON.parse(attempt.answers || "{}"), times: JSON.parse(attempt.times || "{}") },
     questions: questions.map((q) => publicQuestion(q, test.id)),
   });
 }

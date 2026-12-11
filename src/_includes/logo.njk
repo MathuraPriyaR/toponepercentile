@@ -1,8 +1,8 @@
 {#- TOP logo: navy "T" badge + TOP / ONE PERCENTILE wordmark (recreated from the original site header). light=true for dark backgrounds. -#}
 <a href="/" class="logo{% if light %} logo-light{% endif %}" aria-label="Top One Percentile, home">
   <svg class="logo-mark" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
-    <defs><linearGradient id="lg{{ light }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a3a6b"/><stop offset="1" stop-color="#0d1f3c"/></linearGradient></defs>
-    <rect width="44" height="44" rx="12" fill="url(#lg{{ light }})"/>
+    <defs><linearGradient id="lg{{ logoId or light }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a3a6b"/><stop offset="1" stop-color="#0d1f3c"/></linearGradient></defs>
+    <rect width="44" height="44" rx="12" fill="url(#lg{{ logoId or light }})"/>
     <path d="M12 13h20v4.2h-7.8V33h-4.4V17.2H12z" fill="#fff"/>
     <circle cx="33" cy="31" r="3" fill="#f5b700"/>
   </svg>

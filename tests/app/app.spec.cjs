@@ -109,7 +109,7 @@ test.describe("sign-up and login", () => {
     await page.fill("#li-pw", STUDENT.password);
     await page.click("button[type=submit]");
     await page.waitForURL("**/account/");
-    await expect(page.locator(".series-card")).toContainText("Sample JEE Main Series");
+    await expect(page.locator("[data-hero]")).toContainText("Sample Mock Test");
     await expect(page.locator("[data-pending]")).toBeHidden();
     await expect(page.locator("[data-staff-link]")).toBeHidden();
     await page.goto("/");
@@ -263,7 +263,11 @@ test.describe("taking a test", () => {
   test("exam player in the browser: answer, reload, submit, see the result", async ({ page }) => {
     await approvedStudent("ui1@x.test");
     await uiLogin(page, { email: "ui1@x.test", password: "new-pass-123" });
-    await page.click("text=Start test");
+    await expect(page.locator("[data-welcome]")).toBeVisible();
+    await page.click("[data-hero-btn]");
+    await expect(page.locator("[data-steps] li").first()).toContainText("6 questions for 24 marks");
+    await expect(page.locator("[data-begin]")).toBeDisabled();
+    await page.check("[data-agree]");
     await page.click("[data-begin]");
     await expect(page.locator("[data-timer]")).toHaveText(/^(19|20):\d\d$/);
     await page.locator(".opt").nth(2).click();
@@ -279,7 +283,10 @@ test.describe("taking a test", () => {
     await page.click("[data-sections] button:has-text('Chemistry')");
     await expect(page.locator("[data-qnum]")).toHaveText("Question 3 of 6");
     await page.click("[data-submit]");
-    await expect(page.locator("[data-confirm-text]")).toContainText("Answered 2 of 6");
+    const total = page.locator("[data-summary] tr.sum-total td");
+    await expect(total.nth(1)).toHaveText("1"); // answered
+    await expect(total.nth(4)).toHaveText("1"); // answered and marked for review
+    await expect(page.locator("[data-confirm-text]")).toContainText("4 questions have no answer");
     await page.click("[data-confirm-submit]");
     await page.waitForURL("**/result/**");
     await expect(page.locator("[data-score]")).toHaveText("8");
@@ -302,5 +309,102 @@ test.describe("taking a test", () => {
     await expect(r2.locator(".badge.status-approved")).toHaveText("approved");
     await r2.locator("label.grant input").first().check();
     await expect(r2.locator("label.grant input").first()).toBeChecked();
+  });
+});
+
+test.describe("student pages", () => {
+  test("time spent is saved without touching the answer", async () => {
+    const { s } = await approvedStudent("time1@x.test");
+    const d = await (await s.post("/api/tests/1/start")).json();
+    const q = d.questions[0].id, url = `/api/attempts/${d.attempt.id}/answer`;
+    expect((await s.put(url, { data: { questionId: q, v: 2, r: false, t: 30 } })).status()).toBe(200);
+    expect((await s.put(url, { data: { questionId: q, t: 45 } })).status()).toBe(200);
+    const again = await (await s.post("/api/tests/1/start")).json();
+    expect(again.attempt.answers[q].v).toBe(2);
+    expect(again.attempt.times[q]).toBe(45);
+    expect((await s.put(url, { data: { questionId: q, t: 999999 } })).status()).toBe(200);
+    expect((await (await s.post("/api/tests/1/start")).json()).attempt.times[q]).toBe(20 * 60);
+  });
+
+  test("analysis lists submitted tests and hides the batch average below 3 students", async () => {
+    const { s } = await approvedStudent("an1@x.test");
+    expect((await (await s.get("/api/analysis")).json()).attempts).toEqual([]);
+    const d = await (await s.post("/api/tests/1/start")).json();
+    await s.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: d.questions[0].id, v: 2, r: false, t: 12 } });
+    await s.post(`/api/attempts/${d.attempt.id}/submit`);
+    const a = (await (await s.get("/api/analysis")).json()).attempts;
+    expect(a.length).toBe(1);
+    expect(a[0].score).toBe(4);
+    expect(a[0].timeBySubject.Physics).toBe(12);
+    expect(Object.keys(a[0].byTopic).length).toBe(6);
+    expect(a[0]).toHaveProperty("batchAvg");
+  });
+
+  test("welcome is shown once", async () => {
+    const { s } = await approvedStudent("wel1@x.test");
+    expect((await (await s.get("/api/auth/me")).json()).user.welcomed).toBe(false);
+    await s.post("/api/auth/welcome");
+    expect((await (await s.get("/api/auth/me")).json()).user.welcomed).toBe(true);
+  });
+
+  test("change password checks the current one and logs out other devices", async () => {
+    const { s } = await approvedStudent("pw1@x.test");
+    const other = await client({ email: "pw1@x.test", password: "new-pass-123" });
+    const wrong = await s.post("/api/auth/password", { data: { current: "nope-nope-1", password: "brand-new-1" } });
+    expect(wrong.status()).toBe(400);
+    expect((await wrong.json()).field).toBe("current");
+    expect((await s.post("/api/auth/password", { data: { current: "new-pass-123", password: "brand-new-1" } })).status()).toBe(200);
+    expect((await (await s.get("/api/auth/me")).json()).user.email).toBe("pw1@x.test");
+    expect((await (await other.get("/api/auth/me")).json()).user).toBeNull();
+    expect((await (await client()).post("/api/auth/login", { data: { email: "pw1@x.test", password: "brand-new-1" } })).status()).toBe(200);
+  });
+
+  test("tests page filters and searches; chapter switch appears only with a chapter test", async ({ page }) => {
+    await approvedStudent("tp1@x.test");
+    await uiLogin(page, { email: "tp1@x.test", password: "new-pass-123" });
+    await page.goto("/account/tests/");
+    await expect(page.locator(".test-card")).toHaveCount(1);
+    await expect(page.locator("[data-kind-tabs]")).toBeHidden();
+    await page.click("[data-filter=done]");
+    await expect(page.locator(".test-card")).toHaveCount(0);
+    await page.click("[data-filter=all]");
+    await page.fill("[data-search]", "no such test");
+    await expect(page.locator("[data-none]")).toBeVisible();
+
+    const a = await client(ADMIN);
+    const r = await a.post("/api/admin/tests", { data: { seriesId: 1, test: { slug: "chapter-1", title: "Kinematics chapter test", kind: "chapter", duration_min: 10,
+      sections: [{ name: "Physics", subject: "Physics" }], questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 0, topic: "Kinematics" }] } } });
+    const { testId } = await r.json();
+    await a.patch(`/api/admin/tests/${testId}`, { data: { published: true } });
+    await page.reload();
+    await expect(page.locator("[data-kind-tabs]")).toBeVisible();
+    await expect(page.locator(".test-card")).toHaveCount(1);
+    await page.click("[data-kind=chapter]");
+    await expect(page.locator(".test-card")).toContainText("Kinematics chapter test");
+    await a.delete(`/api/admin/tests/${testId}`);
+  });
+
+  test("analysis, profile and phone navigation in the browser", async ({ page }) => {
+    const { s } = await approvedStudent("ui2@x.test");
+    const d = await (await s.post("/api/tests/1/start")).json();
+    await s.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: d.questions[0].id, v: 1, r: false } });
+    await s.post(`/api/attempts/${d.attempt.id}/submit`);
+    await uiLogin(page, { email: "ui2@x.test", password: "new-pass-123" });
+    await expect(page.locator("[data-progress]")).toBeVisible();
+    await expect(page.locator("[data-welcome]")).toBeHidden();
+    await page.click(".shell-nav a:has-text('Analysis')");
+    await expect(page.locator("[data-gain] li").first()).toContainText("Kinematics");
+    await expect(page.locator("[data-trend] li")).toHaveCount(1);
+    await expect(page.locator("[data-subjects] tbody tr")).toHaveCount(3);
+    await page.click(".shell-nav a:has-text('Profile')");
+    await page.fill("#pr-name", "Renamed Student");
+    await page.click("[data-details] button[type=submit]");
+    await expect(page.locator("[data-details] [data-ok]")).toBeVisible();
+    await expect(page.locator("[data-me-name]")).toHaveText("Renamed Student");
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(page.locator(".shell-tabs")).toBeVisible();
+    await expect(page.locator(".shell-side")).toBeHidden();
+    await page.click(".shell-tabs a:has-text('Tests')");
+    await page.waitForURL("**/account/tests/");
   });
 });

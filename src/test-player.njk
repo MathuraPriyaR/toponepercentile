@@ -10,27 +10,56 @@ katex: true
 ---
 <div class="exam" data-app="exam">
   <p class="app-loading" data-loading>Loading your test…</p>
-  <div class="app-panel exam-error" data-error-panel hidden><h2>Could not open this test</h2><p data-error-text></p><p><a class="btn btn-primary" href="/account/">Back to My tests</a></p></div>
+  <div class="app-panel exam-error" data-error-panel hidden><h2>Could not open this test</h2><p data-error-text></p><p><a class="btn btn-primary" href="/account/tests/">Back to tests</a></p></div>
 
   <div class="exam-intro" data-intro hidden>
-    <div class="app-panel">
+    <div class="app-panel intro-card">
       <p class="eyebrow" data-series></p>
       <h1 data-title></h1>
       <ul class="exam-facts" data-facts></ul>
-      <div class="exam-instructions" data-instructions></div>
-      <ul class="exam-rules">
-        <li>The timer keeps running if you close this page. Come back from <strong>My tests</strong> to continue.</li>
-        <li>Every answer is saved as soon as you choose it.</li>
-        <li>The test submits itself when time runs out.</li>
+      <h2 class="intro-h">Instructions</h2>
+      <ol class="intro-steps" data-steps></ol>
+      <div class="exam-instructions" data-instructions hidden></div>
+      <h3 class="intro-h3">The question palette</h3>
+      <ul class="pal-legend pal-legend-row">
+        <li><span class="pal-dot"></span>Not visited</li>
+        <li><span class="pal-dot is-seen"></span>Not answered</li>
+        <li><span class="pal-dot is-answered"></span>Answered</li>
+        <li><span class="pal-dot is-review"></span>Marked for review</li>
+        <li><span class="pal-dot is-answered is-review"></span>Answered and marked for review (counts as answered)</li>
       </ul>
-      <button class="btn btn-primary" type="button" data-begin>I'm ready. Start the test</button>
-      <a class="btn btn-outline" href="/account/">Not now</a>
+      <details class="intro-dos">
+        <summary>Do's and don'ts</summary>
+        <div class="dos-grid">
+          <div><h4>Do</h4><ul>
+            <li>Keep a pen and rough paper ready before you start.</li>
+            <li>Sit somewhere quiet, with a charged device and steady internet.</li>
+            <li>Check the timer as you go and plan your time for each section.</li>
+            <li>Use <strong>Mark for review &amp; next</strong> for questions you want to come back to.</li>
+          </ul></div>
+          <div><h4>Don't</h4><ul>
+            <li>Don't open the test on two devices at the same time.</li>
+            <li>Don't look answers up or ask anyone. The report only helps if the work is your own.</li>
+            <li>Don't count on closing the page to pause. The timer keeps running and the test submits itself at the end.</li>
+          </ul></div>
+        </div>
+      </details>
+      <label class="check-field intro-agree"><input type="checkbox" data-agree> <span>I have read and understood the instructions.</span></label>
+      <div class="intro-actions">
+        <button class="btn btn-primary" type="button" data-begin disabled>Start the test</button>
+        <a class="btn btn-outline" href="/account/tests/">Back to tests</a>
+      </div>
     </div>
   </div>
 
   <div class="exam-ui" data-ui hidden>
     <header class="exam-bar">
       <div class="exam-bar-title"><strong data-title></strong><span data-save-state class="save-state"></span></div>
+      <div class="exam-tools">
+        <button type="button" class="tool-btn" data-open-paper title="See all questions">Question paper</button>
+        <button type="button" class="tool-btn" data-open-instr>Instructions</button>
+        <span class="text-size" role="group" aria-label="Text size"><button type="button" class="tool-btn" data-font="-1" aria-label="Smaller text">A&minus;</button><button type="button" class="tool-btn" data-font="1" aria-label="Larger text">A+</button></span>
+      </div>
       <div class="exam-timer" data-timer aria-live="off">--:--</div>
       <button type="button" class="btn btn-primary btn-sm" data-submit>Submit test</button>
     </header>
@@ -62,9 +91,22 @@ katex: true
     </div>
   </div>
 
-  <dialog class="exam-dialog" data-confirm>
+  <dialog class="exam-dialog exam-dialog-wide" data-confirm>
     <h2>Submit the test?</h2>
+    <div class="table-wrap"><table class="app-table sum-table" data-summary></table></div>
     <p data-confirm-text></p>
     <div class="dialog-actions"><button type="button" class="btn btn-outline" data-cancel>Keep working</button><button type="button" class="btn btn-primary" data-confirm-submit>Submit</button></div>
+  </dialog>
+
+  <dialog class="exam-dialog exam-dialog-wide" data-paper aria-labelledby="paper-h">
+    <div class="dialog-head"><h2 id="paper-h">Question paper</h2><button type="button" class="btn btn-outline btn-sm" data-close>Close</button></div>
+    <p class="muted small">The timer keeps running. Choose a question to go to it.</p>
+    <div class="paper-list" data-paper-list></div>
+  </dialog>
+
+  <dialog class="exam-dialog exam-dialog-wide" data-instr aria-labelledby="instr-h">
+    <div class="dialog-head"><h2 id="instr-h">Instructions</h2><button type="button" class="btn btn-outline btn-sm" data-close>Close</button></div>
+    <ol class="intro-steps" data-instr-steps></ol>
+    <div class="exam-instructions" data-instr-extra hidden></div>
   </dialog>
 </div>

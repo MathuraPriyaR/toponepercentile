@@ -1,0 +1,45 @@
+---
+layout: student.njk
+permalink: /account/analysis/
+title: Analysis · Test Series
+app: analysis
+shellNav: analysis
+---
+<div class="shell-page" data-app="analysis">
+  <h1 class="shell-h1">Analysis</h1>
+  <p class="shell-sub" data-sub>Across every test you have taken</p>
+  <p class="app-loading" data-loading>Loading…</p>
+
+  <div class="app-panel empty-state" data-empty hidden>
+    <h2>Nothing to analyse yet</h2>
+    <p>Take one test to see where your marks are going: by subject, by topic and by time.</p>
+    <a class="btn btn-primary" href="/account/tests/">Go to tests</a>
+  </div>
+
+  <div data-body hidden>
+    <div class="tiles" data-tiles></div>
+
+    <section class="an-card">
+      <h2>Where you can gain the most</h2>
+      <p class="an-note">Topics ordered by marks lost (wrong answers and questions left out), across all your tests.</p>
+      <ol class="gain-list" data-gain></ol>
+    </section>
+
+    <section class="an-card">
+      <h2>Test by test</h2>
+      <p class="an-note" data-avg-note>Your score as a percentage. The marker shows the batch average once at least 3 students have taken the test.</p>
+      <ul class="trend" data-trend></ul>
+    </section>
+
+    <section class="an-card">
+      <h2>Subjects</h2>
+      <div class="table-wrap"><table class="app-table" data-subjects></table></div>
+    </section>
+
+    <section class="an-card">
+      <h2>Topic strengths</h2>
+      <div class="legend"><span class="lvl lvl-strong">Strong 75%+</span><span class="lvl lvl-mid">Getting there 50–74%</span><span class="lvl lvl-weak">Needs work below 50%</span></div>
+      <div class="topic-grid" data-topics></div>
+    </section>
+  </div>
+</div>

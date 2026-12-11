@@ -1,0 +1,47 @@
+---
+layout: base.njk
+shell: true
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{%- from "icons.njk" import icon -%}
+{%- set items = [
+  { key: "home", label: "Home", url: "/account/", icon: "home" },
+  { key: "tests", label: "Tests", url: "/account/tests/", icon: "clipboard" },
+  { key: "analysis", label: "Analysis", url: "/account/analysis/", icon: "chart" },
+  { key: "profile", label: "Profile", url: "/account/profile/", icon: "user" }
+] -%}
+<div class="shell" data-shell>
+  <aside class="shell-side" aria-label="Test Series">
+    <div class="shell-brand">{% set light = false %}{% include "logo.njk" %}<span class="shell-product">Test Series</span></div>
+    <nav class="shell-nav" aria-label="Test Series">
+      {%- for it in items %}
+      <a href="{{ it.url }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 20) }}<span>{{ it.label }}</span></a>
+      {%- endfor %}
+      <a href="/staff/" data-staff-link hidden>{{ icon("settings", 20) }}<span>Staff panel</span></a>
+    </nav>
+    <div class="shell-foot">
+      <a class="shell-site" href="/">&larr; Back to the TOP website</a>
+      <div class="shell-me" data-me hidden>
+        <span class="avatar" data-me-initial aria-hidden="true"></span>
+        <span class="shell-me-text"><strong data-me-name></strong><span data-me-sub></span></span>
+        <button type="button" class="shell-logout" data-logout title="Log out">{{ icon("logout", 18) }}<span class="sr-only">Log out</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <header class="shell-top">
+    {% set light = false %}{% set logoId = "top" %}{% include "logo.njk" %}
+    <a class="avatar" href="/account/profile/" data-me-initial aria-label="Profile"></a>
+  </header>
+
+  <div class="shell-main">
+    {{ content | safe }}
+  </div>
+
+  <nav class="shell-tabs" aria-label="Test Series">
+    {%- for it in items %}
+    <a href="{{ it.url }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 22) }}<span>{{ it.label }}</span></a>
+    {%- endfor %}
+  </nav>
+</div>

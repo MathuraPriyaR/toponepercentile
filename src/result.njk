@@ -1,18 +1,16 @@
 ---
-layout: base.njk
+layout: student.njk
 permalink: /result/
 title: Test result
 app: result
-noindex: true
-eleventyExcludeFromCollections: true
+shellNav: tests
 katex: true
 ---
-<section class="section app-section">
-  <div class="container" data-app="result">
+<div class="shell-page" data-app="result">
     <p class="app-loading" data-loading>Loading your result…</p>
-    <div class="app-panel" data-error-panel hidden><p data-error-text></p><a class="btn btn-primary" href="/account/">Back to My tests</a></div>
+    <div class="app-panel" data-error-panel hidden><p data-error-text></p><a class="btn btn-primary" href="/account/tests/">Back to tests</a></div>
     <div data-result hidden>
-      <p class="back-link"><a href="/account/">&larr; My tests</a></p>
+      <p class="back-link"><a href="/account/tests/">&larr; Tests</a></p>
       <p class="eyebrow" data-series></p>
       <h1 data-title></h1>
       <div class="res-score">
@@ -33,5 +31,4 @@ katex: true
       </div>
       <p class="app-alert" data-locked hidden>Answers and solutions will appear here once TOP releases them.</p>
     </div>
-  </div>
-</section>
+</div>

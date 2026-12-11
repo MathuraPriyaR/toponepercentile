@@ -34,10 +34,10 @@
   {% include "schema-org.njk" %}
   {%- block head %}{% endblock %}
 </head>
-<body class="page-{{ pageClass or 'default' }}{% if app %} app-page app-{{ app }}{% endif %}">
+<body class="page-{{ pageClass or 'default' }}{% if app %} app-page app-{{ app }}{% endif %}{% if shell %} has-shell{% endif %}">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  {%- if site.test_series.live and not exam %}
+  {%- if site.test_series.live and not exam and not shell %}
   <div class="announce announce-live" role="region" aria-label="Announcement">
     <div class="container announce-inner">
       <p><span class="live-dot" aria-hidden="true"></span> <strong>{{ site.test_series.label }}</strong> {{ site.test_series.text }} <a href="{{ site.test_series.url or '/courses/' }}" data-track="test_series_click">Start now</a></p>
@@ -45,14 +45,14 @@
   </div>
   {%- endif %}
 
-  {% if not exam %}{% include "header.njk" %}{% endif %}
+  {% if not exam and not shell %}{% include "header.njk" %}{% endif %}
 
   <main id="main">
     {%- if page.url != "/" and not app %}{% include "admissions-strip.njk" %}{% endif %}
     {{ content | safe }}
   </main>
 
-  {% if not exam %}{% include "footer.njk" %}
+  {% if not exam and not shell %}{% include "footer.njk" %}
 
   <nav class="mobile-bar" aria-label="Quick contact">
     <a href="mailto:{{ contact.email }}" data-track="email_click">{{ icon("mail", 20) }}<span>Email</span></a>

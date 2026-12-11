@@ -5,7 +5,7 @@ import { validateSeries } from "../../../lib/test-import.js";
 export async function onRequestGet({ env }) {
   const { results: series } = await env.DB.prepare("SELECT * FROM series ORDER BY id").all();
   const { results: tests } = await env.DB.prepare(
-    `SELECT t.id, t.series_id, t.slug, t.title, t.duration_min, t.opens_at, t.closes_at, t.published, t.answers_released,
+    `SELECT t.id, t.series_id, t.slug, t.title, t.kind, t.duration_min, t.opens_at, t.closes_at, t.published, t.answers_released,
             (SELECT COUNT(*) FROM questions q WHERE q.test_id = t.id) AS question_count,
             (SELECT COUNT(*) FROM attempts a WHERE a.test_id = t.id) AS attempt_count
      FROM tests t ORDER BY t.series_id, t.id`

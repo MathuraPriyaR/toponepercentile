@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
   const email = str(b.email, 254).toLowerCase();
   const password = typeof b.password === "string" ? b.password : "";
   const key = `login:${email}`;
-  if (!(await allow(env, `login-ip:${clientIp(request)}`, 30, 900)) || !(await allow(env, key, 8, 900)))
+  if (!(await allow(env, `login-ip:${clientIp(request)}`, Number(env.LOGIN_IP_PER_15MIN || 30), 900)) || !(await allow(env, key, 8, 900)))
     return fail(429, "Too many attempts. Please wait 15 minutes, or reset your password.");
   const row = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
   if (!row || !(await verifyPassword(password, row.password_hash))) {

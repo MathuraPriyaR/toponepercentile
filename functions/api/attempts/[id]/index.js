@@ -20,7 +20,8 @@ export async function onRequestGet({ env, data, params }) {
     : null;
   delete breakdown.perQuestion;
   return json({
-    attempt: { id: attempt.id, startedAt: attempt.started_at, submittedAt: attempt.submitted_at, score: attempt.score, maxScore: attempt.max_score },
+    attempt: { id: attempt.id, startedAt: attempt.started_at, submittedAt: attempt.submitted_at, score: attempt.score, maxScore: attempt.max_score,
+               times: JSON.parse(attempt.times || "{}") },
     test: { id: test.id, title: test.title, series: test.series_title, exam: test.exam, sections: JSON.parse(test.sections) },
     breakdown, answersReleased: showAnswers, questions,
   });

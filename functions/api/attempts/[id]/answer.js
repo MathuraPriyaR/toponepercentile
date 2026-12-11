@@ -1,4 +1,5 @@
-// Autosave one answer: { questionId, v, r }  (v = value, r = marked for review). Rejected after the deadline.
+// Autosave one answer: { questionId, v, r, t }  (v = value, r = marked for review, t = total seconds spent on it).
+// A body with only { questionId, t } records time without touching the answer. Rejected after the deadline.
 import { json, fail, readJson, now } from "../../../../lib/http.js";
 import { requireUser } from "../../../../lib/auth.js";
 
@@ -12,6 +13,13 @@ export async function onRequestPut({ request, env, data, params }) {
   const q = await env.DB.prepare("SELECT id, type, options FROM questions WHERE id = ? AND test_id = ?").bind(Number(b.questionId), attempt.test_id).first();
   if (!q) return fail(400, "Unknown question.");
 
+  const times = JSON.parse(attempt.times || "{}");
+  if (Number.isFinite(b.t) && b.t >= 0) times[q.id] = Math.min(Math.round(b.t), attempt.deadline - attempt.started_at);
+  if (!("v" in b) && !("r" in b)) {
+    await env.DB.prepare("UPDATE attempts SET times = ? WHERE id = ? AND submitted_at IS NULL").bind(JSON.stringify(times), attempt.id).run();
+    return json({ ok: true, serverNow: now() });
+  }
+
   let v = b.v;
   const n = q.options ? JSON.parse(q.options).length : 0;
   const okIndex = (x) => Number.isInteger(x) && x >= 0 && x < n;
@@ -22,6 +30,6 @@ export async function onRequestPut({ request, env, data, params }) {
 
   const answers = JSON.parse(attempt.answers || "{}");
   if (v === null && !b.r) delete answers[q.id]; else answers[q.id] = { v, r: !!b.r };
-  await env.DB.prepare("UPDATE attempts SET answers = ? WHERE id = ? AND submitted_at IS NULL").bind(JSON.stringify(answers), attempt.id).run();
+  await env.DB.prepare("UPDATE attempts SET answers = ?, times = ? WHERE id = ? AND submitted_at IS NULL").bind(JSON.stringify(answers), JSON.stringify(times), attempt.id).run();
   return json({ ok: true, serverNow: now() });
 }
