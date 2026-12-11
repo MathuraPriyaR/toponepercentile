@@ -402,10 +402,13 @@ test.describe("student pages", () => {
     await expect(page.locator("[data-progress]")).toBeVisible();
     await expect(page.locator("[data-welcome]")).toBeHidden();
     await page.click(".shell-nav a:has-text('Analysis')");
-    await expect(page.locator("[data-gain-table] tbody tr").first()).toContainText("Kinematics");
+    await expect(page.locator("[data-kpis] .kpi")).toHaveCount(4);
+    await expect(page.locator("[data-takeaways] li").first()).toContainText("Kinematics");
+    await expect(page.locator("[data-gain] li").first()).toContainText("Kinematics");
     await expect(page.locator("[data-trend-card]")).toBeHidden(); // needs two tests
-    await expect(page.locator("[data-subjects] tbody tr")).toHaveCount(3);
-    await expect(page.locator("[data-types] tbody tr")).toHaveCount(3);
+    await expect(page.locator("[data-subjects] .subj-card")).toHaveCount(3);
+    await expect(page.locator("[data-topic-subjects] button")).toHaveCount(3);
+    await expect(page.locator("[data-types] li")).toHaveCount(3);
     await expect(page.locator("[data-history] tbody tr")).toHaveCount(1);
     await page.click(".shell-nav a:has-text('Profile')");
     await page.fill("#pr-name", "Renamed Student");

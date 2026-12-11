@@ -310,7 +310,36 @@
           tile(Math.round(ps.reduce(function (a, b) { return a + b; }, 0) / ps.length) + "%", mocks.length ? "Mock average" : "Average"),
           tile(String(attempts.length), attempts.length === 1 ? "Test taken" : "Tests taken", mocks.length ? mocks.length + " mocks · " + (attempts.length - mocks.length) + " chapter" : "")
         );
-        gainItems(gains(attempts), 3).forEach(function (li) { $("[data-gain]", root).append(li); });
+        // Wins: only what this student's own results show, framed positively.
+        var W = $("[data-wins]", root), win = function (kind, title, text) {
+          W.append(el("li", { class: "win win-" + kind }, [el("strong", { text: title }), el("span", { text: text })]));
+        };
+        if (basis.length >= 2) {
+          var first = ps[0], best = Math.max.apply(null, ps), up = best - first;
+          if (up > 0) win("up", first + "% → " + best + "%", "Your " + (mocks.length ? "mock" : "test") + " score went from " + first + "% in your first to " + best + "% at your best. That is real progress.");
+          else win("star", best + "% best", "Your best score so far. Keep building on it.");
+        } else win("star", ps[0] + "% first score", "Your starting line. Every test from here shows how far you have come.");
+        var G = gains(attempts);
+        var strong = G.filter(function (g) { return g.pct >= 75; }).sort(function (x, y) { return y.pct - x.pct; });
+        if (strong.length) {
+          var names = strong.slice(0, 2).map(function (g) { return g.name.split(" · ")[1] || g.name; });
+          win("strong", strong.length + (strong.length === 1 ? " strong topic" : " strong topics"), "You score 75% or more in " + (strong.length === 1 ? names[0] + "." : "topics like " + names[0] + "."));
+        }
+        var subjP = {};
+        basis.forEach(function (a) { Object.keys(a.bySubject).forEach(function (k) { var x = a.bySubject[k], m = subjP[k] || (subjP[k] = { s: 0, m: 0 }); m.s += x.score; m.m += x.max; }); });
+        var subjs = Object.keys(subjP);
+        if (subjs.length >= 2) {
+          var top = subjs.sort(function (x, y) { return subjP[y].s / subjP[y].m - subjP[x].s / subjP[x].m; })[0];
+          win("subject", top, "Your strongest subject, at " + pct(subjP[top].s, subjP[top].m) + "%.");
+        }
+        win("streak", attempts.length + (attempts.length === 1 ? " test done" : " tests done"), "Each test you finish makes the real exam feel more familiar.");
+        var next = G.filter(function (g) { return g.lost > 0; })[0];
+        if (next) {
+          var lu = $("[data-levelup]", root);
+          lu.innerHTML = "";
+          lu.append(el("span", { class: "lu-tag", text: "Next level-up" }), el("span", {}, [el("strong", { text: next.name.split(" · ")[1] || next.name }), " is where your next marks are waiting."]), el("span", { class: "lu-go", text: "See how →" }));
+          show(lu, true);
+        }
         show($("[data-progress]", root), true);
       });
     }).catch(function (e) { hLoading.textContent = e.message; });
@@ -473,39 +502,83 @@
       show($("[data-scope]", root), hasFull && hasCh);
       var scope = hasFull ? "full" : "chapter";
 
+      var topicSubj = null, historyAll = false;
       var draw = function () {
         $$("[data-scope-id]", root).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-scope-id") === scope); });
         var A = ALL.filter(function (a) { return scope === "all" || (scope === "chapter" ? a.kind === "chapter" : a.kind !== "chapter"); });
-        $("[data-sub]", root).textContent = (EXAM_LABEL[ctx.exam] || "All exams") + " · " + A.length + (A.length === 1 ? " test" : " tests") + " taken";
-        var ps = A.map(function (a) { return pct(a.score, a.max); });
+        var kindWord = scope === "full" ? "full-length mock" : scope === "chapter" ? "chapter test" : "test";
+        $("[data-sub]", root).textContent = (EXAM_LABEL[ctx.exam] || "All exams") + " · " + A.length + " " + kindWord + (A.length === 1 ? "" : "s") + " taken" +
+          (scope === "chapter" && chapterTotal ? " of " + chapterTotal : "");
+        var chron = A.slice().sort(function (a, b) { return a.submittedAt - b.submittedAt; });
+        var ps = chron.map(function (a) { return pct(a.score, a.max); });
         var answered = sum(A.map(function (a) { return a.correct + a.wrong + a.partial; }));
         var totalQ = sum(A.map(function (a) { return a.correct + a.wrong + a.partial + a.skipped; }));
         var secs = sum(A.map(function (a) { return a.timeUsed; }));
-        var neg = sum(A.map(function (a) { return a.negative; }));
+        var neg = Math.abs(sum(A.map(function (a) { return a.negative; })));
+        var avg = Math.round(sum(ps) / ps.length), acc = pct(sum(A.map(function (a) { return a.correct; })), answered), att = pct(answered, totalQ);
 
-        var tiles = $("[data-tiles]", root); tiles.innerHTML = "";
-        tiles.append(
-          tile(String(A.length), A.length === 1 ? "Test taken" : "Tests taken", scope === "chapter" && chapterTotal ? "of " + chapterTotal + " chapter tests" : ""),
-          tile(Math.round(sum(ps) / ps.length) + "%", "Average score", "best " + Math.max.apply(null, ps) + "%"),
-          tile(pct(sum(A.map(function (a) { return a.correct; })), answered) + "%", "Accuracy", "right out of answered"),
-          tile(pct(answered, totalQ) + "%", "Attempt rate", (totalQ - answered) + " left out"),
-          tile(String(round1(neg)), "Negative marks", "lost to wrong answers"),
-          tile(secs ? fmtSecs(secs / Math.max(1, totalQ)) : "–", "Per question", "average time")
+        // 1. Headline numbers
+        var kpi = function (label, value, sub, tone) {
+          return el("div", { class: "kpi" + (tone ? " kpi-" + tone : "") }, [el("span", { class: "kpi-label", text: label }), el("strong", { text: value }), el("small", { text: sub })]);
+        };
+        var K = $("[data-kpis]", root); K.innerHTML = "";
+        K.append(
+          kpi("Average score", avg + "%", "best " + Math.max.apply(null, ps) + "%" + (A.length > 1 ? " · latest " + ps[ps.length - 1] + "%" : ""), "blue"),
+          kpi("Accuracy", acc + "%", "of the questions you answered", "green"),
+          kpi("Attempted", att + "%", (totalQ - answered) + " questions left out", "yellow"),
+          kpi("Negative marks", neg ? "−" + round1(neg) : "0", "lost to wrong answers", "red")
         );
 
-        // Score trend
-        var chron = A.slice().sort(function (a, b) { return a.submittedAt - b.submittedAt; });
+        // Subjects (used by takeaways and the subject cards)
+        var S = {};
+        A.forEach(function (a) {
+          Object.keys(a.bySubject).forEach(function (k) {
+            var x = a.bySubject[k], m = S[k] || (S[k] = { score: 0, max: 0, correct: 0, wrong: 0, skipped: 0, total: 0, secs: 0, neg: 0 });
+            m.score += x.score; m.max += x.max; m.correct += x.correct; m.wrong += x.wrong + (x.partial || 0); m.skipped += x.skipped; m.total += x.total;
+            m.secs += a.timeBySubject[k] || 0; m.neg += Math.abs((a.negBySubject || {})[k] || 0);
+          });
+        });
+        var subjNames = Object.keys(S).sort(sortSubj);
+        var G = gains(A);
+        var tt = {}; A.forEach(function (a) { Object.keys(a.timeByTopic).forEach(function (k) { tt[k] = (tt[k] || 0) + a.timeByTopic[k]; }); });
+        var TB = { correct: 0, wrong: 0, skipped: 0 }, nC = 0, nW = 0, slow = 0, usedPct = [];
+        A.forEach(function (a) {
+          TB.correct += a.timeByStatus.correct; TB.wrong += a.timeByStatus.wrong; TB.skipped += a.timeByStatus.skipped;
+          nC += a.correct; nW += a.wrong + a.partial; slow += a.slowWrong;
+          if (a.kind !== "chapter" && a.durationMin) usedPct.push(pct(a.timeUsed, a.durationMin * 60));
+        });
+
+        // 2. Key takeaways, in plain words
+        var T = $("[data-takeaways]", root); T.innerHTML = "";
+        var say = function (icon, parts) { T.append(el("li", { class: "tk tk-" + icon }, parts)); };
+        var topGain = G.filter(function (g) { return g.lost > 0; })[0];
+        if (topGain) {
+          var tp = topGain.name.split(" · ");
+          say("target", ["Start with ", el("strong", { text: tp[1] || tp[0] }), tp[1] ? " (" + tp[0] + ")" : "", ". It cost you ", el("strong", { text: round1(topGain.lost) + " marks" }),
+            " across " + [topGain.wrong ? topGain.wrong + " wrong" : "", topGain.skipped ? topGain.skipped + " left out" : ""].filter(Boolean).join(" and ") + "."]);
+        }
+        if (subjNames.length >= 2) {
+          var byP = subjNames.slice().sort(function (x, y) { return pct(S[y].score, S[y].max) - pct(S[x].score, S[x].max); });
+          var hi = byP[0], lo = byP[byP.length - 1];
+          say("subject", [el("strong", { text: hi }), " is your strongest subject at " + pct(S[hi].score, S[hi].max) + "%; ", el("strong", { text: lo }), " needs the most work at " + pct(S[lo].score, S[lo].max) + "%."]);
+        }
+        if (chron.length >= 2 && scope === "full") {
+          var d = ps[ps.length - 1] - ps[ps.length - 2];
+          say(d >= 0 ? "up" : "down", ["Your latest test scored ", el("strong", { text: ps[ps.length - 1] + "%" }),
+            d === 0 ? ", the same as the one before." : [", ", el("strong", { text: Math.abs(d) + " points " + (d > 0 ? "up" : "down") }), " on the one before."]].flat());
+        }
+        if (neg >= 4 && acc < 80) say("warn", ["Wrong answers cost you ", el("strong", { text: round1(neg) + " negative marks" }), ". When you can't narrow a question to two options, leaving it is often the better choice."]);
+        else if (slow) say("clock", [el("strong", { text: String(slow) }), slow === 1 ? " question" : " questions", " took over twice your usual time and were still wrong. Mark such a question for review and move on."]);
+
+        // 3. Score trend
         var trendCard = $("[data-trend-card]", root);
         show(trendCard, chron.length >= 2);
         var renderChart = function () {
           var titles = chron.map(function (a) { return a.title; });
-          var series = [{ name: "You", color: "#14284b", values: chron.map(function (a) { return pct(a.score, a.max); }), titles: titles, width: 2.5, r: 5 }];
+          var series = [{ name: "You", color: "#14284b", values: ps, titles: titles, width: 2.5, r: 5 }];
           if (chron.some(function (a) { return a.batchAvg !== null; })) series.push({ name: "Batch average", color: "#98a1b3", values: chron.map(function (a) { return a.batchAvg; }), titles: titles, dash: "6 4", r: 3.5 });
-          var subjects = [];
-          chron.forEach(function (a) { Object.keys(a.bySubject).forEach(function (k) { if (subjects.indexOf(k) === -1) subjects.push(k); }); });
-          subjects.sort(sortSubj);
-          if ($("[data-show-subjects]", root).checked && scope !== "chapter") subjects.forEach(function (k) {
-            series.push({ name: k, color: SUBJ_COLOR[k] || "#6b7487", values: chron.map(function (a) { var b = a.bySubject[k]; return b ? pct(b.score, b.max) : null; }), titles: titles, width: 1.75, r: 3.5, faint: true });
+          if ($("[data-show-subjects]", root).checked && scope !== "chapter") subjNames.forEach(function (k) {
+            series.push({ name: k, color: SUBJ_COLOR[k] || "#6b7487", values: chron.map(function (a) { var x = a.bySubject[k]; return x ? pct(x.score, x.max) : null; }), titles: titles, width: 1.75, r: 3.5, faint: true });
           });
           lineChart($("[data-chart]", root), chron.map(function (a) { return shortTitle(a.title); }), series);
           var lg = $("[data-legend]", root); lg.innerHTML = "";
@@ -516,53 +589,57 @@
         $("[data-show-subjects]", root).onchange = renderChart;
         window.onresize = function () { if (chron.length >= 2) renderChart(); };
 
-        // Where you can gain the most
-        var G = gains(A);
-        var tt = {}; A.forEach(function (a) { Object.keys(a.timeByTopic).forEach(function (k) { tt[k] = (tt[k] || 0) + a.timeByTopic[k]; }); });
-        var gb = head($("[data-gain-table]", root), ["Topic", "Marks lost", "Wrong", "Left out", "Accuracy", "Time per question"]);
-        var lostList = G.filter(function (g) { return g.lost > 0; }).slice(0, 10);
-        if (!lostList.length) gb.append(el("tr", {}, [el("td", { colspan: 6, text: "No marks lost. Excellent work." })]));
-        lostList.forEach(function (g) {
-          var parts = g.name.split(" · ");
-          gb.append(el("tr", {}, [
-            el("td", {}, [el("strong", { text: parts[1] || parts[0] }), " ", parts[1] ? el("span", { class: subjClass(parts[0]), text: parts[0] }) : null]),
-            el("td", {}, [el("strong", { class: "neg", text: "−" + round1(g.lost) })]),
-            cell(g.wrong), cell(g.skipped), cell(pct(g.correct, g.correct + g.wrong) + "%"),
-            cell(tt[g.name] ? fmtSecs(tt[g.name] / g.total) : null),
+        // 4. Subject cards
+        var SC = $("[data-subjects]", root); SC.innerHTML = "";
+        subjNames.forEach(function (k) {
+          var m = S[k], p = pct(m.score, m.max);
+          var withS = chron.filter(function (a) { return a.bySubject[k]; }).map(function (a) { return pct(a.bySubject[k].score, a.bySubject[k].max); });
+          var trend = null;
+          if (withS.length >= 2 && scope === "full") {
+            var lastV = withS[withS.length - 1], prev = withS.slice(0, -1), diff = Math.round(lastV - sum(prev) / prev.length);
+            trend = el("span", { class: "trend-pill " + (diff > 0 ? "is-up" : diff < 0 ? "is-down" : ""), title: "Latest test compared with your average before it", text: (diff > 0 ? "▲ " : diff < 0 ? "▼ " : "") + Math.abs(diff) + " pts" });
+          }
+          SC.append(el("div", { class: "subj-card" }, [
+            el("div", { class: "sc-top" }, [el("span", { class: subjClass(k), text: k }), trend]),
+            el("strong", { class: "sc-pct", text: p + "%" }),
+            el("div", { class: "sc-bar lvl-" + level(p) }, [el("span", { style: "width:" + Math.max(0, Math.min(100, p)) + "%" })]),
+            el("dl", { class: "sc-stats" }, [
+              el("div", {}, [el("dt", { text: "Accuracy" }), el("dd", { text: pct(m.correct, m.correct + m.wrong) + "%" })]),
+              el("div", {}, [el("dt", { text: "Attempted" }), el("dd", { text: pct(m.correct + m.wrong, m.total) + "%" })]),
+              el("div", {}, [el("dt", { text: "Negative" }), el("dd", { class: m.neg ? "neg" : "", text: m.neg ? "−" + round1(m.neg) : "0" })]),
+              el("div", {}, [el("dt", { text: "Per question" }), el("dd", { text: m.secs ? fmtSecs(m.secs / m.total) : "–" })]),
+            ]),
           ]));
         });
 
-        // Subjects
-        var S = {};
-        A.forEach(function (a) {
-          Object.keys(a.bySubject).forEach(function (k) {
-            var x = a.bySubject[k], m = S[k] || (S[k] = { score: 0, max: 0, correct: 0, wrong: 0, skipped: 0, total: 0, secs: 0, neg: 0 });
-            m.score += x.score; m.max += x.max; m.correct += x.correct; m.wrong += x.wrong + (x.partial || 0); m.skipped += x.skipped; m.total += x.total;
-            m.secs += a.timeBySubject[k] || 0; m.neg += (a.negBySubject || {})[k] || 0;
-          });
-        });
-        var sb = head($("[data-subjects]", root), ["Subject", "Score", "Accuracy", "Attempt rate", "Negative marks", "Time per question", "Trend"]);
-        Object.keys(S).sort(sortSubj).forEach(function (k) {
-          var m = S[k];
-          var withS = chron.filter(function (a) { return a.bySubject[k]; }).map(function (a) { return pct(a.bySubject[k].score, a.bySubject[k].max); });
-          var trend = null;
-          if (withS.length >= 2) {
-            var lastV = withS[withS.length - 1], prev = withS.slice(0, -1), diff = Math.round(lastV - sum(prev) / prev.length);
-            trend = el("span", { class: "trend-pill " + (diff > 0 ? "is-up" : diff < 0 ? "is-down" : ""), text: (diff > 0 ? "▲ " : diff < 0 ? "▼ " : "") + Math.abs(diff) + " pts" });
-          }
-          sb.append(el("tr", {}, [el("td", {}, [el("span", { class: subjClass(k), text: k })]), el("td", {}, [bar(pct(m.score, m.max))]),
-            cell(pct(m.correct, m.correct + m.wrong) + "%"), cell(pct(m.correct + m.wrong, m.total) + "%"),
-            el("td", {}, [el("span", { class: m.neg ? "neg" : "", text: String(round1(m.neg)) })]),
-            cell(m.secs ? fmtSecs(m.secs / m.total) : null), cell(trend)]));
-        });
+        // 5. Topics to work on first (top five)
+        var GL = $("[data-gain]", root); GL.innerHTML = "";
+        gainItems(G, 5).forEach(function (li) { GL.append(li); });
 
-        // Time
-        var TB = { correct: 0, wrong: 0, skipped: 0 }, nC = 0, nW = 0, slow = 0, usedPct = [];
-        A.forEach(function (a) {
-          TB.correct += a.timeByStatus.correct; TB.wrong += a.timeByStatus.wrong; TB.skipped += a.timeByStatus.skipped;
-          nC += a.correct; nW += a.wrong + a.partial; slow += a.slowWrong;
-          if (a.kind !== "chapter" && a.durationMin) usedPct.push(pct(a.timeUsed, a.durationMin * 60));
-        });
+        // 6. All topics, one subject at a time, weakest first
+        var tabs = $("[data-topic-subjects]", root); tabs.innerHTML = "";
+        var bySubj = {};
+        G.forEach(function (g) { var sj = g.name.split(" · ")[0]; (bySubj[sj] = bySubj[sj] || []).push(g); });
+        var tSubjects = Object.keys(bySubj).sort(sortSubj);
+        if (tSubjects.indexOf(topicSubj) === -1) topicSubj = tSubjects[0];
+        var drawTopics = function () {
+          $$("button", tabs).forEach(function (b) { b.classList.toggle("is-on", b.textContent === topicSubj); });
+          var TL = $("[data-topics]", root); TL.innerHTML = "";
+          (bySubj[topicSubj] || []).slice().sort(function (x, y) { return x.pct - y.pct; }).forEach(function (g) {
+            var p = Math.max(0, g.pct);
+            TL.append(el("li", { class: "lvl-" + level(g.pct) }, [
+              el("span", { class: "tl-name", text: g.name.split(" · ")[1] || g.name }),
+              el("span", { class: "tl-bar" }, [el("span", { style: "width:" + Math.min(100, p) + "%" })]),
+              el("strong", { class: "tl-pct", text: g.pct + "%" }),
+              el("small", { class: "tl-sub", text: g.correct + " of " + g.total + " right" + (tt[g.name] ? " · " + fmtSecs(tt[g.name] / g.total) + " each" : "") }),
+            ]));
+          });
+        };
+        tSubjects.forEach(function (sj) { tabs.append(el("button", { type: "button", text: sj, onclick: function () { topicSubj = sj; drawTopics(); } })); });
+        show(tabs, tSubjects.length > 1);
+        drawTopics();
+
+        // 7. Time
         var tot = TB.correct + TB.wrong + TB.skipped, stack = $("[data-time-stack]", root);
         stack.innerHTML = "";
         if (tot) {
@@ -570,13 +647,13 @@
           stack.append(el("div", { class: "stack-bar", role: "img", "aria-label": segs.map(function (g) { return g[1] + " " + pct(TB[g[0]], tot) + "%"; }).join(", ") },
             segs.map(function (g) { return TB[g[0]] ? el("span", { class: g[2], style: "flex:" + TB[g[0]], title: g[1] + ": " + fmtSecs(TB[g[0]]) }) : null; })));
           stack.append(el("ul", { class: "stack-legend" }, segs.map(function (g) {
-            return el("li", {}, [el("span", { class: "lg-swatch " + g[2] }), g[1] + " ", el("strong", { text: pct(TB[g[0]], tot) + "%" }), el("small", { text: " · " + fmtSecs(TB[g[0]]) })]);
+            return el("li", {}, [el("span", { class: "lg-swatch " + g[2] }), g[1], el("strong", { text: pct(TB[g[0]], tot) + "%" })]);
           })));
         }
         var facts = $("[data-time-facts]", root); facts.innerHTML = "";
-        if (nC && nW) facts.append(el("li", {}, ["On a question you got right you spent ", el("strong", { text: fmtSecs(TB.correct / nC) }), "; on one you got wrong, ", el("strong", { text: fmtSecs(TB.wrong / nW) }), "."]));
-        if (slow) facts.append(el("li", {}, [el("strong", { text: String(slow) }), slow === 1 ? " question took" : " questions took", " more than twice your usual time and were still wrong. Next time, mark such a question for review and move on."]));
-        if (usedPct.length) facts.append(el("li", {}, ["In full-length mocks you used ", el("strong", { text: Math.round(sum(usedPct) / usedPct.length) + "%" }), " of the time allowed on average."]));
+        if (secs) facts.append(el("li", {}, ["Average time per question: ", el("strong", { text: fmtSecs(secs / Math.max(1, totalQ)) }), "."]));
+        if (nC && nW) facts.append(el("li", {}, ["Right answers took ", el("strong", { text: fmtSecs(TB.correct / nC) }), " each; wrong ones took ", el("strong", { text: fmtSecs(TB.wrong / nW) }), "."]));
+        if (usedPct.length) facts.append(el("li", {}, ["You used ", el("strong", { text: Math.round(sum(usedPct) / usedPct.length) + "%" }), " of the time allowed in full-length mocks."]));
         if (!facts.children.length) facts.append(el("li", { text: "Time data appears after your next test." }));
 
         // Question types
@@ -585,33 +662,21 @@
           var x = a.byType[k], m = TY[k] || (TY[k] = { correct: 0, wrong: 0, partial: 0, skipped: 0, total: 0, secs: 0 });
           Object.keys(m).forEach(function (f) { m[f] += x[f] || 0; });
         }); });
-        var yb = head($("[data-types]", root), ["Type", "Qs", "Answered", "Accuracy", "Time each"]);
+        var YL = $("[data-types]", root); YL.innerHTML = "";
         ["single", "multi", "numerical"].forEach(function (k) {
           var m = TY[k]; if (!m) return;
-          var ans = m.correct + m.wrong + m.partial;
-          yb.append(el("tr", {}, [el("td", {}, [el("strong", { text: typeName[k] })]), cell(m.total), cell(pct(ans, m.total) + "%"), cell(ans ? pct(m.correct, ans) + "%" : null), cell(m.secs ? fmtSecs(m.secs / m.total) : null)]));
-        });
-
-        // Topic strengths, grouped by subject
-        var tw = $("[data-topics]", root); tw.innerHTML = "";
-        var bySubj = {};
-        G.forEach(function (g) { var sj = g.name.split(" · ")[0]; (bySubj[sj] = bySubj[sj] || []).push(g); });
-        Object.keys(bySubj).sort(sortSubj).forEach(function (sj) {
-          var grid = el("div", { class: "topic-grid" });
-          bySubj[sj].sort(function (a, b) { return a.pct - b.pct; }).forEach(function (g) {
-            grid.append(el("div", { class: "topic lvl-" + level(g.pct) }, [
-              el("strong", { text: g.name.split(" · ")[1] || g.name }),
-              el("span", { text: g.pct + "% · " + g.correct + " of " + g.total + " right" + (tt[g.name] ? " · " + fmtSecs(tt[g.name] / g.total) + " each" : "") }),
-            ]));
-          });
-          tw.append(el("h3", { class: "topic-subj" }, [el("span", { class: subjClass(sj), text: sj })]), grid);
+          var ans = m.correct + m.wrong + m.partial, a2 = ans ? pct(m.correct, ans) : 0;
+          YL.append(el("li", { class: "lvl-" + level(a2) }, [
+            el("span", { class: "ty-name" }, [el("strong", { text: typeName[k] }), el("small", { text: m.total + " questions · " + pct(ans, m.total) + "% attempted" + (m.secs ? " · " + fmtSecs(m.secs / m.total) + " each" : "") })]),
+            el("span", { class: "ty-acc" }, [el("strong", { text: ans ? a2 + "%" : "–" }), el("small", { text: "accuracy" })]),
+          ]));
         });
 
         // Chapter tests
         var chA = A.filter(function (a) { return a.kind === "chapter"; });
-        show($("[data-chapters-card]", root), chA.length > 0);
+        show($("[data-chapters-card]", root), chA.length > 0 && scope !== "full");
         var cg = $("[data-chapters]", root); cg.innerHTML = "";
-        $("[data-chapters-note]", root).textContent = "You have taken " + chA.length + (chapterTotal ? " of " + chapterTotal : "") + " chapter tests. Retake a weak chapter's topics before your next full-length mock.";
+        $("[data-chapters-note]", root).textContent = "You have taken " + chA.length + (chapterTotal ? " of " + chapterTotal : "") + " chapter tests. Weakest first.";
         chA.slice().sort(function (a, b) { return pct(a.score, a.max) - pct(b.score, b.max); }).forEach(function (a) {
           var p = pct(a.score, a.max), sj = Object.keys(a.bySubject)[0];
           cg.append(el("a", { class: "chapter lvl-" + level(p), href: "/result/?attempt=" + a.id }, [
@@ -620,17 +685,24 @@
           ]));
         });
 
-        // Test history
+        // 8. Test history (latest five, then all on request)
         var hb = head($("[data-history]", root), ["Test", "Date", "Score", "Accuracy", "Left out", "Time used", "Batch average"]);
-        chron.slice().reverse().forEach(function (a) {
+        var rows = chron.slice().reverse();
+        rows.forEach(function (a, i) {
           var ans = a.correct + a.wrong + a.partial;
-          hb.append(el("tr", {}, [
-            el("td", {}, [el("a", { href: "/result/?attempt=" + a.id, text: a.title }), a.kind === "chapter" ? el("span", { class: "muted small", text: " · chapter" }) : null]),
-            cell(fmtDate(a.submittedAt)), el("td", {}, [el("strong", { text: a.score + " / " + a.max }), el("span", { class: "muted small", text: " " + pct(a.score, a.max) + "%" })]),
-            cell(ans ? pct(a.correct, ans) + "%" : null), cell(a.skipped), cell(a.timeUsed ? fmtSecs(a.timeUsed) + " of " + a.durationMin + "m" : null),
+          var tr = el("tr", {}, [
+            el("td", {}, [el("a", { href: "/result/?attempt=" + a.id, text: a.kind === "chapter" ? shortTitle(a.title) : a.title }), a.kind === "chapter" && scope !== "chapter" ? el("span", { class: "muted small", text: " · chapter" }) : null]),
+            el("td", { class: "nowrap", text: fmtDate(a.submittedAt) }), el("td", { class: "nowrap" }, [el("strong", { text: a.score + " / " + a.max }), el("span", { class: "muted small", text: " " + pct(a.score, a.max) + "%" })]),
+            cell(ans ? pct(a.correct, ans) + "%" : null), cell(a.skipped), el("td", { class: "nowrap", text: a.timeUsed ? fmtSecs(a.timeUsed) + " of " + a.durationMin + "m" : "–" }),
             cell(a.batchAvg !== null ? a.batchAvg + "%" : null),
-          ]));
+          ]);
+          if (i >= 5 && !historyAll) tr.hidden = true;
+          hb.append(tr);
         });
+        var more = $("[data-history-more]", root);
+        more.textContent = "Show all " + rows.length + " tests";
+        show(more, rows.length > 5 && !historyAll);
+        more.onclick = function () { historyAll = true; $$("tr[hidden]", hb).forEach(function (r) { r.hidden = false; }); show(more, false); };
       };
       $$("[data-scope-id]", root).forEach(function (b) { b.addEventListener("click", function () { scope = b.getAttribute("data-scope-id"); draw(); }); });
       show($("[data-body]", root), true);
@@ -1006,10 +1078,34 @@
         return row;
       });
       table($("[data-subjects]", root), ["Subject", "Marks", "Correct", "Wrong", "Not answered"].concat(hasTime ? ["Time spent"] : []).concat(["Score"]), subj);
-      var topics = Object.keys(b.byTopic).map(function (k) { return [k, b.byTopic[k]]; })
-        .sort(function (x, y) { return pct(x[1].score, x[1].max) - pct(y[1].score, y[1].max); })
-        .map(function (t) { var x = t[1]; return [t[0], x.score + " / " + x.max, x.correct + " of " + x.total, bar(pct(x.score, x.max))]; });
-      table($("[data-topics]", root), ["Topic", "Marks", "Correct", "Score"], topics);
+      // Topics: weakest first, one subject at a time, eight rows per page.
+      var PER = 8, tSubj = "All", tShown = PER;
+      var allTopics = Object.keys(b.byTopic).map(function (k) {
+        var parts = k.split(" · "), x = b.byTopic[k];
+        return { subject: parts[1] ? parts[0] : "", name: parts[1] || parts[0], x: x, p: pct(x.score, x.max) };
+      }).sort(function (u, v) { return u.p - v.p; });
+      var tSubjects = [];
+      allTopics.forEach(function (t) { if (t.subject && tSubjects.indexOf(t.subject) === -1) tSubjects.push(t.subject); });
+      var ORDER = ["Physics", "Chemistry", "Mathematics", "Biology"];
+      tSubjects.sort(function (x, y) { var i = ORDER.indexOf(x), j = ORDER.indexOf(y); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j); });
+      var tTabs = $("[data-topic-tabs]", root), tMore = $("[data-topics-more]", root);
+      var drawTopicTable = function () {
+        $$("button", tTabs).forEach(function (btn) { btn.classList.toggle("is-on", btn.getAttribute("data-s") === tSubj); });
+        var list = allTopics.filter(function (t) { return tSubj === "All" || t.subject === tSubj; });
+        table($("[data-topics]", root), ["Topic", "Marks", "Correct", "Score"], list.slice(0, tShown).map(function (t) {
+          return [el("span", {}, [el("strong", { text: t.name }), tSubj === "All" && t.subject ? el("span", { class: subjClass(t.subject) + " tt-subj", text: t.subject }) : null]),
+            t.x.score + " / " + t.x.max, t.x.correct + " of " + t.x.total, bar(t.p)];
+        }));
+        var left = list.length - tShown;
+        tMore.textContent = left > 0 ? "Show " + Math.min(PER, left) + " more (" + left + " left)" : "";
+        show(tMore, left > 0);
+      };
+      ["All"].concat(tSubjects).forEach(function (sj) {
+        tTabs.append(el("button", { type: "button", "data-s": sj, text: sj === "All" ? "All subjects" : sj, onclick: function () { tSubj = sj; tShown = PER; drawTopicTable(); } }));
+      });
+      show(tTabs, tSubjects.length > 1);
+      tMore.onclick = function () { tShown += PER; drawTopicTable(); };
+      drawTopicTable();
 
       if (d.questions) {
         var list = $("[data-questions]", root);

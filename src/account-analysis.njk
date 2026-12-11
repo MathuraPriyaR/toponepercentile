@@ -21,46 +21,53 @@ shellNav: analysis
       <button type="button" data-scope-id="full">Full-length mocks</button><button type="button" data-scope-id="chapter">Chapter tests</button><button type="button" data-scope-id="all">All tests</button>
     </div>
 
-    <div class="tiles" data-tiles></div>
+    {# 1. The headline numbers, in one strip #}
+    <section class="kpis" data-kpis aria-label="Summary"></section>
 
+    {# 2. What it means, in plain words #}
+    <section class="an-card c-blue card-accent">
+      <h2>Key takeaways</h2>
+      <ol class="takeaways" data-takeaways></ol>
+    </section>
+
+    {# 3. How scores are moving #}
     <section class="an-card c-blue card-accent" data-trend-card>
       <div class="an-head"><h2>Score trend</h2><label class="switch"><input type="checkbox" data-show-subjects> Show subjects</label></div>
-      <p class="an-note">Your score as a percentage of the maximum, test by test. The grey line is the batch average, shown once at least 3 students have taken a test.</p>
       <div class="chart" data-chart></div>
       <ul class="chart-legend" data-legend></ul>
     </section>
 
-    <section class="an-card c-orange card-accent">
-      <h2>Where you can gain the most</h2>
-      <p class="an-note">Topics ordered by marks lost: wrong answers (including negative marks) plus questions left out.</p>
-      <div class="table-wrap"><table class="app-table" data-gain-table></table></div>
-    </section>
-
+    {# 4. Subjects at a glance #}
     <section class="an-card c-green card-accent">
       <h2>Subjects</h2>
-      <p class="an-note">Accuracy is right answers out of the questions you answered. Attempt rate is how many questions you answered at all. Trend compares your latest test with your average before it.</p>
-      <div class="table-wrap"><table class="app-table" data-subjects></table></div>
+      <div class="subj-cards" data-subjects></div>
     </section>
 
+    {# 5. What to work on #}
+    <section class="an-card c-orange card-accent">
+      <div class="an-head"><h2>Topics to work on first</h2><span class="an-hint">ranked by marks lost</span></div>
+      <ol class="gain-list" data-gain></ol>
+    </section>
+
+    {# 6. Every topic, one subject at a time #}
+    <section class="an-card c-yellow card-accent">
+      <div class="an-head"><h2>All topics</h2><div class="seg seg-sm" data-topic-subjects role="group" aria-label="Subject"></div></div>
+      <div class="topic-key"><span><i class="kd kd-weak"></i>Needs work, below 50%</span><span><i class="kd kd-mid"></i>Getting there, 50–74%</span><span><i class="kd kd-strong"></i>Strong, 75% and above</span></div>
+      <ul class="topic-list" data-topics></ul>
+    </section>
+
+    {# 7. Time and question types #}
     <div class="an-two">
       <section class="an-card c-yellow card-accent">
         <h2>Time</h2>
-        <p class="an-note">Where your minutes went across these tests.</p>
         <div class="stack" data-time-stack></div>
         <ul class="facts" data-time-facts></ul>
       </section>
       <section class="an-card c-blue card-accent">
         <h2>Question types</h2>
-        <p class="an-note">How you do on each kind of question.</p>
-        <div class="table-wrap"><table class="app-table" data-types></table></div>
+        <ul class="type-list" data-types></ul>
       </section>
     </div>
-
-    <section class="an-card c-yellow card-accent">
-      <h2>Topic strengths</h2>
-      <div class="legend"><span class="lvl lvl-strong">Strong 75%+</span><span class="lvl lvl-mid">Getting there 50–74%</span><span class="lvl lvl-weak">Needs work below 50%</span></div>
-      <div data-topics></div>
-    </section>
 
     <section class="an-card c-green card-accent" data-chapters-card>
       <h2>Chapter tests</h2>
@@ -68,9 +75,11 @@ shellNav: analysis
       <div class="chapter-grid" data-chapters></div>
     </section>
 
+    {# 8. Every test #}
     <section class="an-card c-grey card-accent">
       <h2>Test history</h2>
       <div class="table-wrap"><table class="app-table" data-history></table></div>
+      <button type="button" class="btn btn-outline btn-sm more-btn" data-history-more hidden></button>
     </section>
   </div>
 </div>
