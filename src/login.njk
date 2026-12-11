@@ -17,6 +17,10 @@ eleventyExcludeFromCollections: true
         <a class="btn btn-google btn-block" href="/api/auth/google/start">{{ icon("google", 20) }} Continue with Google</a>
         <p class="auth-or"><span>or</span></p>
       </div>
+      <div class="dev-accounts" data-dev-accounts hidden>
+        <p><strong>Local testing only.</strong> Sample accounts:</p>
+        <div class="dev-buttons" data-dev-buttons></div>
+      </div>
       <form data-form novalidate>
         <div class="field"><label for="li-email">Email</label><input id="li-email" name="email" type="email" autocomplete="email" required></div>
         <div class="field"><label for="li-pw">Password</label><input id="li-pw" name="password" type="password" autocomplete="current-password" required></div>

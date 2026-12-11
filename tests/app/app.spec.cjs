@@ -132,6 +132,15 @@ test.describe("sign-up and login", () => {
     await expect(page.locator("[data-verify]")).toBeVisible();
   });
 
+  test("local server only: login page is pre-filled with the sample student", async ({ page }) => {
+    await page.goto("/login/");
+    await expect(page.locator("#li-email")).toHaveValue("student@local.test");
+    await expect(page.locator("[data-dev-accounts]")).toBeVisible();
+    await page.click("[data-dev-buttons] button:has-text('Admin')");
+    await page.waitForURL("**/account/");
+    await expect(page.locator("[data-staff-link]").first()).toBeVisible();
+  });
+
   test("account pages send logged-out visitors to login", async ({ page }) => {
     await page.goto("/account/");
     await page.waitForURL(/\/login\/\?next=%2Faccount%2F/);

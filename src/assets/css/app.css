@@ -530,3 +530,7 @@ td > .subj { font-size: .86rem; padding: 3px 11px; }
   .tiles { grid-template-columns: 1fr 1fr; }
 }
 .an-two .app-table th, .an-two .app-table td { padding: 10px 10px; }
+.dev-accounts { border: 1.5px dashed var(--orange); background: var(--orange-100); border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; font-size: .88rem; color: var(--orange-ink); }
+.dev-accounts p { margin: 0 0 8px; }
+.dev-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.dev-buttons .btn { min-height: 34px; padding: 4px 12px; font-size: .85rem; background: #fff; }

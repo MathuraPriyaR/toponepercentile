@@ -89,6 +89,17 @@
   // ---------- login ----------
   if (page === "login") {
     googleButton();
+    // Local development server only: fill in the sample student, with one-click buttons for the other sample accounts.
+    api("/api/auth/config").then(function (c) {
+      if (!c.sampleAccounts || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+      var f = $("[data-form]", root), box = $("[data-dev-buttons]", root);
+      var fill = function (a) { f.elements.email.value = a.email; f.elements.password.value = a.password; };
+      if (!f.elements.email.value) fill(c.sampleAccounts[0]);
+      c.sampleAccounts.forEach(function (a) {
+        box.append(el("button", { type: "button", class: "btn btn-outline btn-sm", text: a.label, onclick: function () { fill(a); f.requestSubmit(); } }));
+      });
+      show($("[data-dev-accounts]", root), true);
+    }).catch(function () {});
     var alertBox = $("[data-alert]", root);
     if (ERRORS[param("error")]) { alertBox.textContent = ERRORS[param("error")]; show(alertBox, true); }
     api("/api/auth/me").then(function (d) { if (d.user) location.replace(safeNext()); });
