@@ -140,6 +140,15 @@
     var m = Math.floor(s / 60), r = s % 60;
     return m < 60 ? m + "m" + (r ? " " + r + "s" : "") : Math.floor(m / 60) + "h " + (m % 60) + "m";
   };
+  // One colour per subject, used across Home, Analysis and results.
+  var subjClass = function (name) {
+    var n = String(name || "").toLowerCase();
+    if (/phys/.test(n)) return "subj subj-phy";
+    if (/chem/.test(n)) return "subj subj-chem";
+    if (/math/.test(n)) return "subj subj-math";
+    if (/bio|bot|zoo/.test(n)) return "subj subj-bio";
+    return "subj";
+  };
   var level = function (p) { return p >= 75 ? "strong" : p >= 50 ? "mid" : "weak"; };
   var bar = function (p) { return el("span", { class: "bar" }, [el("span", {}, [el("span", { style: "width:" + Math.min(100, Math.max(0, p)) + "%" })]), el("em", { text: p + "%" })]); };
   var tile = function (value, label, sub) {
@@ -166,7 +175,7 @@
       if (g.wrong) why.push(g.wrong + " wrong");
       if (g.skipped) why.push(g.skipped + " left out");
       return el("li", {}, [
-        el("span", { class: "gain-topic" }, [el("strong", { text: parts[1] || parts[0] }), parts[1] ? el("small", { text: parts[0] }) : null]),
+        el("span", { class: "gain-topic" }, [el("strong", { text: parts[1] || parts[0] }), parts[1] ? el("small", { class: subjClass(parts[0]), text: parts[0] }) : null]),
         el("span", { class: "gain-why", text: why.join(", ") }),
         el("span", { class: "gain-lost", text: "−" + g.lost + " marks" }),
       ]);
@@ -287,7 +296,7 @@
       if (t.status === "open" && t.closesAt) chips.push("Closes " + fmtDate(t.closesAt));
       return el("li", { class: "test-card st-" + t.status }, [
         el("div", { class: "tc-main" }, [
-          el("p", { class: "tc-status", text: statusLabel(t) }),
+          el("p", { class: "tc-status" }, [el("span", { text: statusLabel(t) })]),
           el("h2", { text: t.title }),
           el("p", { class: "tc-series", text: t.seriesTitle }),
           el("ul", { class: "tc-chips" }, chips.map(function (c) { return el("li", { text: c }); }).concat(!t.published ? [el("li", { class: "is-hidden-chip", text: "Hidden from students" })] : [])),
@@ -389,7 +398,7 @@
       st.append(el("thead", {}, [el("tr", {}, ["Subject", "Marks", "Accuracy", "Left out", "Time per question", "Score"].map(function (h) { return el("th", { text: h }); }))]));
       st.append(el("tbody", {}, Object.keys(subj).map(function (k) {
         var m = subj[k];
-        return el("tr", {}, [el("td", {}, [el("strong", { text: k })]), el("td", { text: (Math.round(m.score * 100) / 100) + " / " + m.max }),
+        return el("tr", {}, [el("td", {}, [el("span", { class: subjClass(k), text: k })]), el("td", { text: (Math.round(m.score * 100) / 100) + " / " + m.max }),
           el("td", { text: pct(m.correct, m.correct + m.wrong) + "%" }), el("td", { text: m.skipped + " of " + m.total }),
           el("td", { text: m.secs ? fmtSecs(m.secs / m.total) : "–" }), el("td", {}, [bar(pct(m.score, m.max))])]);
       })));
@@ -398,7 +407,7 @@
       gains(A).sort(function (x, y) { return x.pct - y.pct; }).forEach(function (g) {
         var parts = g.name.split(" · ");
         tg.append(el("div", { class: "topic lvl-" + level(g.pct) }, [
-          el("strong", { text: parts[1] || parts[0] }), el("small", { text: parts[1] ? parts[0] : "" }),
+          el("strong", { text: parts[1] || parts[0] }), parts[1] ? el("small", { class: subjClass(parts[0]), text: parts[0] }) : null,
           el("span", { text: g.pct + "% · " + g.correct + " of " + g.total + " right" }),
         ]));
       });
@@ -768,7 +777,7 @@
       (d.questions || []).forEach(function (q) { if (times[q.id]) subjTime[q.subject || "General"] = (subjTime[q.subject || "General"] || 0) + times[q.id]; });
       var hasTime = Object.keys(subjTime).length > 0;
       var subj = Object.keys(b.bySubject).map(function (k) {
-        var x = b.bySubject[k], row = [k, x.score + " / " + x.max, x.correct, x.wrong, x.skipped];
+        var x = b.bySubject[k], row = [el("span", { class: subjClass(k), text: k }), x.score + " / " + x.max, x.correct, x.wrong, x.skipped];
         if (hasTime) row.push(fmtSecs(subjTime[k] || 0));
         row.push(bar(pct(x.score, x.max)));
         return row;

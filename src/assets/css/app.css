@@ -385,3 +385,88 @@
 .sum-table th { white-space: normal; letter-spacing: .03em; font-size: .7rem; line-height: 1.3; vertical-align: bottom; }
 .sum-table td:first-child, .sum-table th:first-child { text-align: left; }
 .sum-table .sum-total td { font-weight: 700; background: var(--bg); }
+
+/* ==========================================================================
+   Colour: the website's accent palette (blue, orange, green, yellow).
+   Each subject keeps one colour everywhere; the exam screen stays calm.
+   ========================================================================== */
+.c-blue   { --c: var(--blue);   --c-bg: var(--blue-100);   --c-ink: var(--blue-ink); }
+.c-orange { --c: var(--orange); --c-bg: var(--orange-100); --c-ink: var(--orange-ink); }
+.c-green  { --c: var(--green);  --c-bg: var(--green-100);  --c-ink: var(--green-ink); }
+.c-yellow { --c: var(--yellow); --c-bg: var(--yellow-100); --c-ink: var(--yellow-ink); }
+.c-red    { --c: #d92d20; --c-bg: #fde8e8; --c-ink: #b42318; }
+.c-grey   { --c: var(--ink-mute); --c-bg: var(--bg-alt); --c-ink: var(--ink-soft); }
+
+/* Sidebar and phone tabs: every section has its own icon colour */
+.shell-nav a .icon, .shell-tabs a .icon { color: var(--c); }
+.shell-nav a[aria-current="page"] { background: var(--c-bg); color: var(--c-ink); }
+.shell-nav a[aria-current="page"]::before { background: var(--c); }
+.shell-tabs a[aria-current="page"] { color: var(--c-ink); }
+.shell-tabs a[aria-current="page"] .icon { color: var(--c); }
+.shell-side { background: linear-gradient(180deg, #fff 0%, #fff 60%, #fdf8ec 100%); }
+.shell-me .avatar, .shell-top .avatar { background: linear-gradient(135deg, var(--blue), var(--navy-800)); }
+
+/* Page headers get a soft splash of colour */
+.shell-main { background:
+  radial-gradient(circle at 96% 0%, rgba(245,183,0,.16) 0 150px, transparent 151px),
+  radial-gradient(circle at 74% 3%, rgba(47,111,224,.10) 0 34px, transparent 35px); background-repeat: no-repeat; }
+
+/* Home */
+.welcome-card { background: linear-gradient(135deg, var(--yellow-100) 0%, #fff 55%); border-top-color: var(--yellow); overflow: hidden; }
+.welcome-card::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; border: 22px solid rgba(240,123,34,.12); pointer-events: none; }
+.welcome-card .eyebrow { color: var(--orange-ink); }
+.ticks li:nth-child(1) .icon { color: var(--blue); }
+.ticks li:nth-child(2) .icon { color: var(--green); }
+.ticks li:nth-child(3) .icon { color: var(--orange); }
+.hero-card { position: relative; overflow: hidden; }
+.hero-card::before, .hero-card::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+.hero-card::before { width: 96px; height: 96px; right: -28px; bottom: -48px; background: var(--yellow); }
+.hero-card::after { width: 78px; height: 78px; right: 210px; top: -40px; border: 10px solid var(--orange); opacity: .9; }
+.hero-card > * { position: relative; z-index: 1; }
+.preview-card { border-style: solid; border-color: var(--line); border-top: 3px solid var(--c); }
+.pc-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--c-bg); color: var(--c); margin-bottom: 10px; }
+
+/* Tiles: four colours in turn */
+.tile { border-top: 3px solid var(--c, var(--line)); }
+.tiles .tile:nth-child(4n+1) { --c: var(--blue); }
+.tiles .tile:nth-child(4n+2) { --c: var(--orange); }
+.tiles .tile:nth-child(4n+3) { --c: var(--green); }
+.tiles .tile:nth-child(4n+4) { --c: var(--yellow); }
+.tiles .tile:nth-child(4n+1) strong { color: var(--blue-ink); }
+.tiles .tile:nth-child(4n+2) strong { color: var(--orange-ink); }
+.tiles .tile:nth-child(4n+3) strong { color: var(--green-ink); }
+.tiles .tile:nth-child(4n+4) strong { color: var(--yellow-ink); }
+
+/* Cards with a coloured top edge and heading marker */
+.card-accent { border-top: 3px solid var(--c); }
+.card-accent > h2::before, .card-accent > .gain-head h3::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 10px; vertical-align: 1px; }
+.gain-list li::before { background: var(--orange-100); color: var(--orange-ink); }
+
+/* Subjects */
+.subj { display: inline-block; font-weight: 600; font-size: .78rem; padding: 2px 9px; border-radius: 999px; background: var(--bg-alt); color: var(--ink-soft); line-height: 1.5; }
+td > .subj { font-size: .86rem; padding: 3px 11px; }
+.subj-phy  { background: var(--blue-100);   color: var(--blue-ink); }
+.subj-chem { background: var(--orange-100); color: var(--orange-ink); }
+.subj-math { background: #efe7ff; color: #5b2bb5; }
+.subj-bio  { background: var(--green-100);  color: var(--green-ink); }
+.topic small.subj { justify-self: start; margin: 2px 0 4px; }
+
+/* Test cards: coloured status */
+.tc-status span { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--blue-100); color: var(--blue-ink); }
+.st-in_progress .tc-status span { background: var(--orange-100); color: var(--orange-ink); }
+.st-done .tc-status span { background: var(--green-100); color: var(--green-ink); }
+.st-upcoming .tc-status span { background: var(--yellow-100); color: var(--yellow-ink); }
+.st-closed .tc-status span { background: var(--bg-alt); color: var(--ink-mute); }
+.test-card { border-left: 4px solid var(--blue); }
+.test-card.st-in_progress { border-left-color: var(--orange); }
+.test-card.st-done { border-left-color: var(--green); }
+.test-card.st-upcoming { border-left-color: var(--yellow); }
+.test-card.st-closed { border-left-color: var(--line); }
+.chips button.is-on { background: var(--orange); border-color: var(--orange); }
+.seg button.is-on { color: var(--orange-ink); }
+
+/* Profile */
+.me-card { background: linear-gradient(135deg, var(--blue-100), #fff 60%); }
+.me-card .avatar { background: linear-gradient(135deg, var(--blue), var(--navy-800)); }
+.settings-list a, .settings-list button { grid-template-columns: 40px 1fr; column-gap: 14px; align-items: center; }
+.settings-list .set-icon { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--c-bg); color: var(--c); }

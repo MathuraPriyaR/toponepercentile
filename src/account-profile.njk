@@ -17,7 +17,7 @@ shellNav: profile
       <div><strong data-name></strong><span data-email></span><span data-class></span></div>
     </div>
 
-    <section class="an-card">
+    <section class="an-card c-blue card-accent">
       <h2>Your details</h2>
       <form data-details novalidate class="form-narrow">
         <div class="field"><label for="pr-name">Student's full name</label><input id="pr-name" name="name" type="text" autocomplete="name" required></div>
@@ -30,7 +30,7 @@ shellNav: profile
       </form>
     </section>
 
-    <section class="an-card">
+    <section class="an-card c-yellow card-accent">
       <h2 data-pw-title>Change password</h2>
       <form data-password novalidate class="form-narrow">
         <div class="field" data-current-field><label for="pr-cur">Current password</label><input id="pr-cur" name="current" type="password" autocomplete="current-password"></div>
@@ -42,10 +42,10 @@ shellNav: profile
     </section>
 
     <section class="an-card settings-list">
-      <a href="https://wa.me/{{ wa }}?text={{ 'Hi, I need help with the TOP Test Series.' | urlencode }}" target="_blank" rel="noopener"><strong>Help and support</strong><span>Message TOP on WhatsApp</span></a>
-      <a href="/privacy/"><strong>Privacy notice</strong><span>What TOP stores and why</span></a>
-      <a href="https://wa.me/{{ wa }}?text={{ 'Hi, please delete my TOP Test Series account and its data.' | urlencode }}" target="_blank" rel="noopener"><strong>Delete account</strong><span>Ask TOP to delete your account and results</span></a>
-      <button type="button" data-logout><strong>Log out</strong><span>Sign out on this device</span></button>
+      <a href="https://wa.me/{{ wa }}?text={{ 'Hi, I need help with the TOP Test Series.' | urlencode }}" target="_blank" rel="noopener" class="c-green"><span class="set-icon">{{ icon("whatsapp", 20) }}</span><strong>Help and support</strong><span>Message TOP on WhatsApp</span></a>
+      <a href="/privacy/" class="c-blue"><span class="set-icon">{{ icon("shield", 20) }}</span><strong>Privacy notice</strong><span>What TOP stores and why</span></a>
+      <a href="https://wa.me/{{ wa }}?text={{ 'Hi, please delete my TOP Test Series account and its data.' | urlencode }}" target="_blank" rel="noopener" class="c-red"><span class="set-icon">{{ icon("close", 20) }}</span><strong>Delete account</strong><span>Ask TOP to delete your account and results</span></a>
+      <button type="button" data-logout class="c-grey"><span class="set-icon">{{ icon("logout", 20) }}</span><strong>Log out</strong><span>Sign out on this device</span></button>
     </section>
   </div>
 </div>

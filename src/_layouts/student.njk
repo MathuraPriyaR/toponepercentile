@@ -6,17 +6,17 @@ eleventyExcludeFromCollections: true
 ---
 {%- from "icons.njk" import icon -%}
 {%- set items = [
-  { key: "home", label: "Home", url: "/account/", icon: "home" },
-  { key: "tests", label: "Tests", url: "/account/tests/", icon: "clipboard" },
-  { key: "analysis", label: "Analysis", url: "/account/analysis/", icon: "chart" },
-  { key: "profile", label: "Profile", url: "/account/profile/", icon: "user" }
+  { key: "home", label: "Home", url: "/account/", icon: "home", c: "blue" },
+  { key: "tests", label: "Tests", url: "/account/tests/", icon: "clipboard", c: "orange" },
+  { key: "analysis", label: "Analysis", url: "/account/analysis/", icon: "chart", c: "green" },
+  { key: "profile", label: "Profile", url: "/account/profile/", icon: "user", c: "yellow" }
 ] -%}
 <div class="shell" data-shell>
   <aside class="shell-side" aria-label="Test Series">
     <div class="shell-brand">{% set light = false %}{% include "logo.njk" %}<span class="shell-product">Test Series</span></div>
     <nav class="shell-nav" aria-label="Test Series">
       {%- for it in items %}
-      <a href="{{ it.url }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 20) }}<span>{{ it.label }}</span></a>
+      <a href="{{ it.url }}" class="c-{{ it.c }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 20) }}<span>{{ it.label }}</span></a>
       {%- endfor %}
       <a href="/staff/" data-staff-link hidden>{{ icon("settings", 20) }}<span>Staff panel</span></a>
     </nav>
@@ -41,7 +41,7 @@ eleventyExcludeFromCollections: true
 
   <nav class="shell-tabs" aria-label="Test Series">
     {%- for it in items %}
-    <a href="{{ it.url }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 22) }}<span>{{ it.label }}</span></a>
+    <a href="{{ it.url }}" class="c-{{ it.c }}"{% if shellNav == it.key %} aria-current="page"{% endif %}>{{ icon(it.icon, 22) }}<span>{{ it.label }}</span></a>
     {%- endfor %}
   </nav>
 </div>
