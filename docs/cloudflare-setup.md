@@ -38,29 +38,34 @@ Tests: `npm run test:unit`, `npm test` (website), `npm run test:app` (logins and
 
 ## Cloudflare
 
-Done once already (December 2026): `wrangler login`, two databases created and migrated, ids in `wrangler.toml`:
+The site runs as a **Cloudflare Worker** (project `toponepercentile`, connected to GitHub with Workers Builds).
+`npm run build` builds the site into `_site` and compiles `functions/` into `dist/worker/index.js`;
+Cloudflare then runs `npx wrangler deploy`. Settings live in `wrangler.toml`.
 
-| Database | Used by | Migrate with |
+Done once already (December 2026): `wrangler login`, two databases created and migrated.
+
+| Database | Used for | Notes |
 |---|---|---|
-| `top-db` | production (toponepercentile.com, branch `main`) | `npm run db:migrate:remote` |
-| `top-db-preview` | every other branch, e.g. `https://test-series.toponepercentile.pages.dev` | `npm run db:migrate:preview` |
+| `top-db-preview` | the test address (now, while the domain is still on GitHub Pages) | bound as `DB` in `wrangler.toml` |
+| `top-db` | real students, from launch | already migrated; switch `DB` to it at launch |
 
-Run both migrate commands whenever a new file appears in `migrations/`.
+Run `npm run db:migrate:remote` whenever a new file appears in `migrations/` (it migrates the database bound as `DB`).
 
-Pages project (dashboard, once):
-1. **Workers & Pages → Create → Pages → Connect to Git** → `MathuraPriyaR/toponepercentile`.
-   Project name `toponepercentile`, production branch `main`, build command `npm run build`, output folder `_site`.
-   Bindings come from `wrangler.toml`.
-2. **Settings → Builds → Branch control**: automatic production deployments **off** until launch; preview deployments on.
-3. **Settings → Variables and secrets → Preview**: `ADMIN_EMAILS` = your email. (Production too, at launch.)
-4. Sign up on the test address with that email: it becomes the admin account.
+Dashboard settings (Worker → Settings → Builds): production branch `test-series` for now, build command
+`npm run build`, deploy command `npx wrangler deploy`.
+
+Admin email (once, typed by you, stored as a secret so deploys don't remove it):
+```
+npx wrangler secret put ADMIN_EMAILS
+```
+Then sign up on the test address with that email: it becomes the admin account.
 
 Question images (R2) are not switched on yet: enabling R2 asks for a card even on the free plan.
 When a test needs images: dashboard → R2 → enable, `npx wrangler r2 bucket create top-question-images`,
-and add an `[[r2_buckets]]` binding `QIMG` (top level and under `[env.preview]`) to `wrangler.toml`.
+and add an `[[r2_buckets]]` binding `QIMG` to `wrangler.toml`.
 
-At launch: merge `test-series` into `main`, switch production deployments on, set `ADMIN_EMAILS` for Production,
-then move the domain (below).
+At launch: merge `test-series` into `main`, set the production branch to `main`, switch `DB` to `top-db`,
+then add the domain (below).
 
 ## Email sending (Resend)
 
@@ -72,5 +77,5 @@ Create a free account at https://resend.com, add the domain `toponepercentile.co
 1. Cloudflare → **Add a domain** → `toponepercentile.com` → Free plan. Check the copied DNS records.
 2. GoDaddy → My Products → the domain → **DNS → Nameservers → Change** → "I'll use my own" → the two Cloudflare nameservers.
    The domain stays registered (and renewed) at GoDaddy.
-3. Cloudflare Pages project → **Custom domains** → add `toponepercentile.com` and `www.toponepercentile.com`.
+3. Worker `toponepercentile` → **Settings → Domains & Routes** → add `toponepercentile.com` and `www.toponepercentile.com` as custom domains.
 4. GitHub: remove the custom domain under Settings → Pages in both repositories, then delete `.github/workflows/deploy.yml`.

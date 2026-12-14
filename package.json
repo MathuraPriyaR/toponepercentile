@@ -4,17 +4,17 @@
   "description": "Top One Percentile website (Eleventy + Decap CMS)",
   "scripts": {
     "start": "eleventy --serve",
-    "build": "eleventy",
+    "build": "eleventy && npm run build:worker",
     "test": "playwright test",
     "test:smoke": "playwright test tests/smoke",
     "test:regression": "playwright test tests/regression",
     "dev": "node scripts/dev.mjs",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "db:migrate:preview": "wrangler d1 migrations apply top-db-preview --remote --env preview",
     "db:seed:local": "node scripts/seed-local.mjs --demo",
     "test:unit": "node --test tests/unit/",
-    "test:app": "playwright test -c playwright.app.config.cjs"
+    "test:app": "playwright test -c playwright.app.config.cjs",
+    "build:worker": "wrangler pages functions build --outdir=./dist/worker --compatibility-date=2025-09-01"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2",
