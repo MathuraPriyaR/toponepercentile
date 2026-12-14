@@ -24,6 +24,7 @@ module.exports = function (eleventyConfig) {
     "node_modules/katex/dist/katex.min.css": "assets/vendor/katex/katex.min.css",
     "node_modules/katex/dist/katex.min.js": "assets/vendor/katex/katex.min.js",
     "node_modules/katex/dist/contrib/auto-render.min.js": "assets/vendor/katex/contrib/auto-render.min.js",
+    "node_modules/katex/dist/contrib/mhchem.min.js": "assets/vendor/katex/contrib/mhchem.min.js",
     "node_modules/katex/dist/fonts": "assets/vendor/katex/fonts",
   });
   eleventyConfig.addPassthroughCopy({ "src/static": "/" });
