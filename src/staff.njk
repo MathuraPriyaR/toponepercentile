@@ -45,7 +45,7 @@ eleventyExcludeFromCollections: true
           <summary><span class="fold-title">Make a test from the bank</span><span class="fold-sub">Pick questions you have already uploaded</span></summary>
           <form data-bank-build novalidate>
             <p class="field-help">Choose the questions by exam, chapter and difficulty. Questions not yet used in the chosen series are picked first. You can remove any before you create the test.</p>
-            <div class="field"><label for="bd-series">Put the test in this series</label><select id="bd-series" name="seriesId" data-series-select-build required></select></div>
+            <div class="field"><label for="bd-series">Test series (folder) for this test</label><select id="bd-series" name="seriesId" data-series-select-build required></select><p class="field-help">Students who are unlocked for this series will see the test once you make it visible.</p></div>
             <div class="field-row">
               <div class="field"><label>Exam</label><select name="exam" data-build-exam></select></div>
               <div class="field"><label>Class</label><select name="class" data-build-class><option value="">Any</option><option>9</option><option>10</option><option>11</option><option>12</option><option>Repeater</option></select></div>
@@ -110,7 +110,7 @@ eleventyExcludeFromCollections: true
         <p class="field-help">Fill the <a href="/assets/templates/TOP-questions.xlsx" download>TOP question template (.xlsx)</a>, or use a sheet Claude made from a paper. Every row is checked before anything is saved. The questions are added to the bank. If the file also has a <em>Test</em> sheet, a test is made from them at the same time.</p>
         <div class="field-row upload-row">
           <div class="field"><label for="bank-file">Question sheet (.xlsx)</label><input id="bank-file" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
-          <div class="field" data-bank-series-field hidden><label for="bank-series">Put the test in this series</label><select id="bank-series" name="seriesId" data-series-select-bank></select></div>
+          <div class="field" data-bank-series-field hidden><label for="bank-series">Test series (folder) for the new test</label><select id="bank-series" name="seriesId" data-series-select-bank></select><p class="field-help">Your file has a Test sheet, so a test will be made too. Students who are unlocked for this series will see it once you make it visible.</p></div>
         </div>
         <p class="form-error" data-error hidden></p>
         <button class="btn btn-primary" type="submit" data-bank-check>Check sheet</button>
