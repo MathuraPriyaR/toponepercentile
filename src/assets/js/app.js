@@ -1285,6 +1285,9 @@
         $$("[data-panel]", root).forEach(function (p) { show(p, p.getAttribute("data-panel") === t.getAttribute("data-tab")); });
       });
     });
+    $$("[data-goto]", root).forEach(function (b) {
+      b.addEventListener("click", function () { $('[data-tab="' + b.getAttribute("data-goto") + '"]', root).click(); window.scrollTo(0, 0); });
+    });
 
     var drawStudents = function () {
       var only = $("[data-only-pending]", root).checked;
@@ -1292,7 +1295,7 @@
       $("[data-pending-count]", root).textContent = pending ? pending : "";
       var rows = S.users.filter(function (u) { return !only || u.status === "pending"; });
       var t = $("[data-students]", root); t.innerHTML = "";
-      t.append(el("thead", {}, [el("tr", {}, ["Student", "Class", "Parent", "Status", "Test series", ""].map(function (h) { return el("th", { text: h }); }))]));
+      t.append(el("thead", {}, [el("tr", {}, ["Student", "Class", "Parent", "Status", "Series unlocked", ""].map(function (h) { return el("th", { text: h }); }))]));
       var tb = el("tbody");
       if (!rows.length) tb.append(el("tr", {}, [el("td", { colspan: 6, text: only ? "Nobody is waiting for approval." : "No students yet." })]));
       rows.forEach(function (u) {
@@ -1319,6 +1322,14 @@
         ]));
       });
       t.append(tb);
+      labelCells(t);
+    };
+    // Copy each column heading onto its cells, so phones can show the table as cards.
+    var labelCells = function (table) {
+      var heads = $$("thead th", table).map(function (h) { return h.textContent; });
+      $$("tbody tr", table).forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (td, i) { if (i && heads[i] && td.colSpan === 1) td.setAttribute("data-label", heads[i]); });
+      });
     };
     $("[data-only-pending]", root).addEventListener("change", drawStudents);
 
@@ -1331,7 +1342,7 @@
       var rsel = $("[data-result-test]", root), rkeep = rsel.value;
       rsel.innerHTML = ""; rsel.append(el("option", { value: "", text: "All tests" }));
       var wrap = $("[data-series-list]", root); wrap.innerHTML = "";
-      if (!S.series.length) wrap.append(el("p", { class: "muted", text: "No test series yet. Create one above." }));
+      if (!S.series.length) { wrap.append(el("p", { class: "muted", text: "No test series yet. Open “New test series” above to make the first one." })); $("[data-fold=series]", root).open = true; }
       S.series.forEach(function (s) {
         var rows = s.tests.map(function (t) {
           rsel.append(el("option", { value: t.id, text: s.title + " · " + t.title }));
@@ -1341,16 +1352,16 @@
           } });
           return el("tr", {}, [
             el("td", {}, [el("strong", { text: t.title }), t.kind === "chapter" ? el("span", { class: "badge", text: "Chapter test" }) : null, el("br"), el("span", { class: "muted small", text: t.slug + (t.opens_at ? " · opens " + fmtDate(t.opens_at) : "") + (t.closes_at ? " · closes " + fmtDate(t.closes_at) : "") })]),
-            el("td", { text: t.question_count + " Q · " + t.duration_min + " min" }),
-            el("td", { text: t.attempt_count }),
-            el("td", {}, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.published, onchange: function (e) {
+            el("td", { "data-label": "Length", text: t.question_count + " Q · " + t.duration_min + " min" }),
+            el("td", { "data-label": "Attempts", text: t.attempt_count }),
+            el("td", { "data-label": "Students" }, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.published, onchange: function (e) {
                 if (e.target.checked && t.missing) { e.target.checked = false; openChecklist(t); return; }
                 act(api("/api/admin/tests/" + t.id, { method: "PATCH", body: { published: e.target.checked } }));
               } }), "Visible to students"]),
               el("button", { type: "button", class: "check-btn" + (t.missing ? "" : " is-done"), onclick: function () { openChecklist(t); },
                 text: t.missing ? "Checklist: " + (S.checks.length + 3 - t.missing) + " of " + (S.checks.length + 3) + " done" : "Checked, signed off by " + t.checklist.by }),
               t.open_reports ? el("button", { type: "button", class: "report-btn", text: t.open_reports + " student report" + (t.open_reports === 1 ? "" : "s"), onclick: function () { $('[data-tab="reports"]', root).click(); } }) : null]),
-            el("td", {}, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.answers_released, onchange: function (e) { act(api("/api/admin/tests/" + t.id, { method: "PATCH", body: { answersReleased: e.target.checked } })); } }), "Show answers after submit"])]),
+            el("td", { "data-label": "Answers" }, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.answers_released, onchange: function (e) { act(api("/api/admin/tests/" + t.id, { method: "PATCH", body: { answersReleased: e.target.checked } })); } }), "Show answers after submit"])]),
             el("td", {}, [el("div", { class: "row-actions" }, [
               el("a", { class: "btn btn-outline btn-sm", href: "/test/?id=" + t.id, target: "_blank", text: "Preview" }),
               el("button", { type: "button", class: "btn btn-outline btn-sm", text: "Add images", onclick: function () { file.click(); } }), file,
@@ -1361,10 +1372,10 @@
         var granted = S.users.filter(function (u) { return u.series.indexOf(s.id) !== -1; }).length;
         wrap.append(el("section", { class: "series-card" }, [
           el("div", { class: "series-head" }, [el("h2", { text: s.title }), el("span", { class: "badge", text: s.exam.replace("_", " ") }), el("span", { class: "muted small", text: granted + " student" + (granted === 1 ? "" : "s") + " unlocked" })]),
-          rows.length ? el("div", { class: "table-wrap" }, [el("table", { class: "app-table" }, [
+          rows.length ? el("div", { class: "table-wrap" }, [el("table", { class: "app-table series-table" }, [
             el("thead", {}, [el("tr", {}, ["Test", "Length", "Attempts", "Students", "Answers", ""].map(function (h) { return el("th", { text: h }); }))]),
             el("tbody", {}, rows),
-          ])]) : el("p", { class: "muted", text: "No tests yet. Import one above." }),
+          ])]) : el("p", { class: "muted", text: "No tests yet. Make one from the bank above, or upload a question sheet that has a Test sheet." }),
         ]));
       });
       if (rkeep) rsel.value = rkeep;
@@ -1393,6 +1404,7 @@
         ]));
       });
       t.append(tb);
+      labelCells(t);
     };
     $("[data-result-test]", root).addEventListener("change", function () { drawAttempts(); loadStats(); });
 
@@ -1705,7 +1717,7 @@
         }
         up.removeAttribute("data-ready"); $("[data-bank-check]", root).textContent = "Check sheet";
         report.innerHTML = "";
-        report.append(el("p", { class: "bank-good", text: "Saved " + r.summary.total + " question" + (r.summary.total === 1 ? "" : "s") + " to the bank." + (r.test ? " Test “" + r.test.slug + "” created in " + r.test.series + " (hidden until you publish it on the Test series tab)." : "") }));
+        report.append(el("p", { class: "bank-good", text: "Saved " + r.summary.total + " question" + (r.summary.total === 1 ? "" : "s") + " to the bank." + (r.test ? " Test “" + r.test.slug + "” created in " + r.test.series + " (hidden until its checklist is done and you make it visible on the Tests tab)." : "") }));
         pictures(r.images);
         up.elements.file.value = ""; sheet = null; show($("[data-bank-series-field]", root), false);
         return Promise.all([loadBank(), reload()]);
@@ -1781,15 +1793,19 @@
       var f = formData(bd);
       if (!picked.length) throw new Error("Pick questions first.");
       return api("/api/admin/bank/build", { method: "POST", body: { seriesId: Number(f.seriesId), title: f.title, duration_min: Number(f.duration), kind: f.kind, ids: picked.map(function (q) { return q.id; }) } }).then(function (r) {
-        note("Created “" + f.title + "” with " + r.questions + " questions in " + r.series + ". Publish it on the Test series tab when ready.");
+        note("Created “" + f.title + "” with " + r.questions + " questions in " + r.series + ". It is in the list below: finish its checklist to make it visible.");
         picked = []; drawPicked(); bd.elements.title.value = "";
         return Promise.all([reload(), loadBank()]);
       });
     });
 
-    var ns = $("[data-new-series]", root);
+    var ns = $("[data-new-series]", root), slugTouched = false;
+    ns.elements.slug.addEventListener("input", function () { slugTouched = !!ns.elements.slug.value; });
+    ns.elements.title.addEventListener("input", function () {
+      if (!slugTouched) ns.elements.slug.value = ns.elements.title.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    });
     onSubmit(ns, function () {
-      return api("/api/admin/series", { method: "POST", body: formData(ns) }).then(function () { ns.reset(); note("Series created."); return reload(); });
+      return api("/api/admin/series", { method: "POST", body: formData(ns) }).then(function () { ns.reset(); slugTouched = false; note("Series created. Add tests to it, then unlock it for students on the Students tab."); return reload(); });
     });
     var imp = $("[data-import]", root);
     onSubmit(imp, function () {

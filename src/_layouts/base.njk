@@ -54,11 +54,13 @@
 
   {% if not exam and not shell %}{% include "footer.njk" %}
 
+  {% if not app %}
   <nav class="mobile-bar" aria-label="Quick contact">
     <a href="mailto:{{ contact.email }}" data-track="email_click">{{ icon("mail", 20) }}<span>Email</span></a>
     <a href="https://wa.me/{{ wa }}?text={{ ('Hi, I would like to know more about Top One Percentile coaching.') | urlencode }}" target="_blank" rel="noopener" class="mb-wa" data-track="whatsapp_click">{{ icon("whatsapp", 20) }}<span>WhatsApp</span></a>
     <a href="/contact/#enquire" class="mb-demo" data-track="demo_cta">{{ icon("calendar", 20) }}<span>Book Demo</span></a>
   </nav>
+  {% endif %}
 
   {% endif %}
   <script src="/assets/js/site.js" defer></script>

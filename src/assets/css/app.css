@@ -804,3 +804,55 @@ td > .subj { font-size: .86rem; padding: 3px 11px; }
 .picks { min-width: 100px; max-width: 150px; }
 .stats-table th, .stats-table td { padding-left: 10px; padding-right: 10px; }
 .staff-dialog .field-row { align-items: flex-start; }
+
+/* ==========================================================================
+   Form spacing on app pages. site.css gives .field no bottom margin (the
+   enquiry form spaces fields with a grid gap), so app forms ran together.
+   ========================================================================== */
+.field { margin-bottom: 16px; }
+.field-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin-bottom: 16px; }
+.field-row .field { flex: 1 1 180px; min-width: 0; margin-bottom: 0; }
+.field .field-help { margin: 0; }
+.field input[type=file] { padding: 8px 10px; line-height: 30px; }
+.form-error:not([hidden]) { margin: 0 0 12px; }
+.field-help-after { margin: 8px 0 0; }
+[data-bank-report]:not(:empty), [data-build-picked]:not(:empty), [data-build-final] { margin-top: 18px; }
+.check-items .check-field:last-child { margin-bottom: 18px; }
+
+/* ---------- Staff panel: guide, fold-out panels, tidier controls ---------- */
+.staff-tabs { flex-wrap: wrap; }
+.staff-guide { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--gold-500); border-radius: 16px; padding: 18px 22px; margin-bottom: 20px; }
+.staff-guide h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.staff-guide ol { margin: 0 0 10px; padding-left: 1.3em; display: grid; gap: 6px; font-size: .93rem; color: var(--ink-soft); }
+.staff-guide strong { color: var(--navy-900); }
+.staff-guide .link-btn, .app-panel .link-btn, [data-panel] > .muted .link-btn { font-size: inherit; }
+.staff-fold { padding: 0; }
+.staff-fold > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 18px 56px 18px 22px; position: relative; border-radius: 16px; }
+.staff-fold > summary::-webkit-details-marker { display: none; }
+.staff-fold > summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font: 600 1.1rem/1 var(--font-body); color: var(--navy-800); }
+.staff-fold[open] > summary::after { content: "−"; }
+.staff-fold[open] > summary { border-bottom: 1px solid var(--line); border-radius: 16px 16px 0 0; }
+.staff-fold > summary:hover .fold-title { text-decoration: underline; text-underline-offset: 3px; }
+.staff-fold > summary:focus-visible { outline: 3px solid rgba(43,108,216,.35); }
+.fold-title { font: 700 1.15rem var(--font-head); color: var(--navy-900); }
+.fold-sub { color: var(--ink-mute); font-size: .88rem; }
+.staff-fold > form { padding: 18px 22px 22px; }
+.staff-fold-quiet { background: transparent; margin-top: 8px; }
+.staff-fold-quiet .fold-title { font-size: 1rem; }
+.staff-filter select { font: inherit; font-size: .92rem; min-height: 40px; background: #fff; }
+.upload-row { margin-bottom: 12px; }
+@media (min-width: 900px) { .staff-table .row-actions { flex-wrap: nowrap; } }
+
+/* The tests list and the students list become cards on phones. */
+@media (max-width: 760px) {
+  .series-table thead, .staff-table thead { display: none; }
+  .series-table, .series-table tbody, .series-table tr, .series-table td,
+  .staff-table, .staff-table tbody, .staff-table tr, .staff-table td { display: block; width: 100%; }
+  .series-table tr, .staff-table tr { padding: 12px 14px; border-top: 1px solid var(--line); }
+  .series-table tr:first-child, .staff-table tr:first-child { border-top: 0; }
+  .series-table td, .staff-table td { border: 0; padding: 4px 0; }
+  .series-table td[data-label]::before, .staff-table td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 2px; }
+  .series-table .row-actions, .staff-table .row-actions { justify-content: flex-start; margin-top: 6px; }
+  .staff-table tr.st-pending { box-shadow: inset 3px 0 0 var(--orange); }
+  .staff-table tr.st-pending td:first-child { box-shadow: none; }
+}

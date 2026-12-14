@@ -16,8 +16,8 @@ eleventyExcludeFromCollections: true
     <p class="app-loading" data-loading>Loading…</p>
     <div class="staff-tabs" role="tablist" data-tabs hidden>
       <button role="tab" data-tab="students" aria-selected="true">Students <span class="count" data-pending-count></span></button>
+      <button role="tab" data-tab="tests" aria-selected="false">Tests</button>
       <button role="tab" data-tab="bank" aria-selected="false">Question bank</button>
-      <button role="tab" data-tab="tests" aria-selected="false">Test series</button>
       <button role="tab" data-tab="results" aria-selected="false">Results</button>
       <button role="tab" data-tab="reports" aria-selected="false">Reports <span class="count" data-report-count></span></button>
     </div>
@@ -29,67 +29,93 @@ eleventyExcludeFromCollections: true
     </div>
 
     <div data-panel="tests" hidden>
-      <div class="staff-grid">
-        <form class="app-panel" data-new-series novalidate>
-          <h2>New test series</h2>
-          <div class="field"><label>Title</label><input name="title" required placeholder="JEE Main 2027 Mock Series"></div>
-          <div class="field"><label>Short name for links</label><input name="slug" required placeholder="jee-main-2027" pattern="[a-z0-9-]+"></div>
-          <div class="field"><label>Exam pattern</label><select name="exam"><option value="JEE_MAIN">JEE Main</option><option value="JEE_ADV">JEE Advanced</option><option value="NEET">NEET</option><option value="BOARDS">Boards</option><option value="OLYMPIAD">Olympiad</option><option value="OTHER">Other</option></select></div>
-          <p class="form-error" data-error hidden></p>
-          <button class="btn btn-primary" type="submit">Create series</button>
-        </form>
-        <form class="app-panel" data-import novalidate>
-          <h2>Import a test</h2>
-          <p class="field-help">Upload a test file (.json). New tests stay hidden from students until you publish them. <a href="https://github.com/MathuraPriyaR/toponepercentile/blob/main/docs/test-format.md" target="_blank" rel="noopener">File format</a></p>
-          <div class="field"><label>Series</label><select name="seriesId" data-series-select required></select></div>
-          <div class="field"><label>Test file</label><input type="file" name="file" accept=".json,application/json" required></div>
+      <div class="staff-guide">
+        <h2>How a test gets to students</h2>
+        <ol>
+          <li><strong>Questions into the bank.</strong> On the <button type="button" class="link-btn" data-goto="bank">Question bank</button> tab, upload a TOP question sheet (.xlsx).</li>
+          <li><strong>Make the test.</strong> If the sheet had a <em>Test</em> sheet, the test was made for you. Otherwise use <em>Make a test from the bank</em> below.</li>
+          <li><strong>Check and publish.</strong> Open the test's checklist below, finish it, then tick <em>Visible to students</em>.</li>
+          <li><strong>Unlock it.</strong> On the <button type="button" class="link-btn" data-goto="students">Students</button> tab, tick the series for each student.</li>
+        </ol>
+        <p class="muted small">A <strong>test series</strong> is a folder of tests for one course or batch, for example "JEE Main 2027 Mocks". Students are unlocked a whole series at a time.</p>
+      </div>
+
+      <div class="staff-actions">
+        <details class="app-panel staff-fold" data-fold="build">
+          <summary><span class="fold-title">Make a test from the bank</span><span class="fold-sub">Pick questions you have already uploaded</span></summary>
+          <form data-bank-build novalidate>
+            <p class="field-help">Choose the questions by exam, chapter and difficulty. Questions not yet used in the chosen series are picked first. You can remove any before you create the test.</p>
+            <div class="field"><label for="bd-series">Put the test in this series</label><select id="bd-series" name="seriesId" data-series-select-build required></select></div>
+            <div class="field-row">
+              <div class="field"><label>Exam</label><select name="exam" data-build-exam></select></div>
+              <div class="field"><label>Class</label><select name="class" data-build-class><option value="">Any</option><option>9</option><option>10</option><option>11</option><option>12</option><option>Repeater</option></select></div>
+              <div class="field"><label>Subject</label><select name="subject" data-build-subject><option value="">All subjects</option></select></div>
+            </div>
+            <div class="field"><label>Chapters <span class="optional">(none ticked = all)</span></label><div class="chapter-picks" data-build-chapters><p class="muted small">Upload questions first.</p></div></div>
+            <div class="field"><label>How many questions at each difficulty</label>
+              <div class="diff-counts" data-build-counts>
+                <label>1<input type="number" min="0" max="300" name="d1" value="0"></label><label>2<input type="number" min="0" max="300" name="d2" value="0"></label><label>3<input type="number" min="0" max="300" name="d3" value="0"></label><label>4<input type="number" min="0" max="300" name="d4" value="0"></label><label>5<input type="number" min="0" max="300" name="d5" value="0"></label>
+              </div>
+              <p class="field-help" data-build-available></p>
+            </div>
+            <p class="form-error" data-error hidden></p>
+            <button class="btn btn-outline" type="button" data-build-pick>Pick questions</button>
+            <div data-build-picked></div>
+            <div data-build-final hidden>
+              <div class="field-row">
+                <div class="field"><label>Test title</label><input name="title" placeholder="Laws of Motion: chapter test 1"></div>
+                <div class="field"><label>Minutes</label><input name="duration" type="number" min="1" max="600" value="30"></div>
+                <div class="field"><label>Type</label><select name="kind"><option value="chapter">Chapter test</option><option value="full">Full length</option></select></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Create test</button>
+              <p class="field-help field-help-after">The new test stays hidden from students until its checklist is done and you make it visible.</p>
+            </div>
+          </form>
+        </details>
+
+        <details class="app-panel staff-fold" data-fold="series">
+          <summary><span class="fold-title">New test series</span><span class="fold-sub">A new folder of tests, for a new course or batch</span></summary>
+          <form data-new-series novalidate>
+            <div class="field"><label for="ns-title">Name</label><input id="ns-title" name="title" required placeholder="JEE Main 2027 Mock Series"></div>
+            <div class="field-row">
+              <div class="field"><label for="ns-exam">Exam pattern</label><select id="ns-exam" name="exam"><option value="JEE_MAIN">JEE Main</option><option value="JEE_ADV">JEE Advanced</option><option value="NEET">NEET</option><option value="BOARDS">Boards</option><option value="OLYMPIAD">Olympiad</option><option value="OTHER">Other</option></select></div>
+              <div class="field"><label for="ns-slug">Short name <span class="optional">(filled in for you)</span></label><input id="ns-slug" name="slug" required placeholder="jee-main-2027" pattern="[a-z0-9-]+"></div>
+            </div>
+            <p class="form-error" data-error hidden></p>
+            <button class="btn btn-primary" type="submit">Create series</button>
+          </form>
+        </details>
+      </div>
+
+      <div data-series-list></div>
+
+      <details class="app-panel staff-fold staff-fold-quiet">
+        <summary><span class="fold-title">Older way: import a test file (.json)</span><span class="fold-sub">Only for test files made before the question sheet existed</span></summary>
+        <form data-import novalidate>
+          <p class="field-help">The whole test comes from one .json file and does not go into the question bank. <a href="https://github.com/MathuraPriyaR/toponepercentile/blob/main/docs/test-format.md" target="_blank" rel="noopener">File format</a></p>
+          <div class="field-row">
+            <div class="field"><label for="imp-series">Series</label><select id="imp-series" name="seriesId" data-series-select required></select></div>
+            <div class="field"><label for="imp-file">Test file</label><input id="imp-file" type="file" name="file" accept=".json,application/json" required></div>
+          </div>
           <label class="check-field"><input type="checkbox" name="replace"><span>Replace a test with the same name (only if nobody has taken it)</span></label>
           <p class="form-error" data-error hidden></p>
-          <button class="btn btn-primary" type="submit">Import</button>
+          <button class="btn btn-outline" type="submit">Import</button>
         </form>
-      </div>
-      <div data-series-list></div>
+      </details>
     </div>
 
     <div data-panel="bank" hidden>
-      <div class="staff-grid">
-        <form class="app-panel" data-bank-upload novalidate>
-          <h2>Upload a question sheet</h2>
-          <p class="field-help">Fill the <a href="/assets/templates/TOP-questions.xlsx" download>TOP question template (.xlsx)</a>, or a sheet Claude made from a paper. Every row is checked before anything is saved.</p>
-          <div class="field"><label>Question sheet (.xlsx)</label><input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
-          <div class="field" data-bank-series-field hidden><label>The sheet has a Test sheet: create the test in</label><select name="seriesId" data-series-select-bank></select></div>
-          <p class="form-error" data-error hidden></p>
-          <button class="btn btn-primary" type="submit" data-bank-check>Check sheet</button>
-          <div data-bank-report></div>
-        </form>
-        <form class="app-panel" data-bank-build novalidate>
-          <h2>Build a test from the bank</h2>
-          <div class="field"><label>Test series</label><select name="seriesId" data-series-select-build required></select></div>
-          <div class="field-row">
-            <div class="field"><label>Exam</label><select name="exam" data-build-exam></select></div>
-            <div class="field"><label>Class</label><select name="class" data-build-class><option value="">Any</option><option>9</option><option>10</option><option>11</option><option>12</option><option>Repeater</option></select></div>
-            <div class="field"><label>Subject</label><select name="subject" data-build-subject><option value="">All subjects</option></select></div>
-          </div>
-          <div class="field"><label>Chapters <span class="optional">(none ticked = all)</span></label><div class="chapter-picks" data-build-chapters><p class="muted small">Upload questions first.</p></div></div>
-          <div class="field"><label>How many questions at each difficulty</label>
-            <div class="diff-counts" data-build-counts>
-              <label>1<input type="number" min="0" max="300" name="d1" value="0"></label><label>2<input type="number" min="0" max="300" name="d2" value="0"></label><label>3<input type="number" min="0" max="300" name="d3" value="0"></label><label>4<input type="number" min="0" max="300" name="d4" value="0"></label><label>5<input type="number" min="0" max="300" name="d5" value="0"></label>
-            </div>
-            <p class="field-help" data-build-available></p>
-          </div>
-          <button class="btn btn-outline" type="button" data-build-pick>Pick questions</button>
-          <div data-build-picked></div>
-          <div data-build-final hidden>
-            <div class="field-row">
-              <div class="field"><label>Test title</label><input name="title" placeholder="Laws of Motion: chapter test 1"></div>
-              <div class="field"><label>Minutes</label><input name="duration" type="number" min="1" max="600" value="30"></div>
-              <div class="field"><label>Type</label><select name="kind"><option value="chapter">Chapter test</option><option value="full">Full length</option></select></div>
-            </div>
-            <p class="form-error" data-error hidden></p>
-            <button class="btn btn-primary" type="submit">Create test (hidden until you publish it)</button>
-          </div>
-        </form>
-      </div>
+      <form class="app-panel" data-bank-upload novalidate>
+        <h2>Upload a question sheet</h2>
+        <p class="field-help">Fill the <a href="/assets/templates/TOP-questions.xlsx" download>TOP question template (.xlsx)</a>, or use a sheet Claude made from a paper. Every row is checked before anything is saved. The questions are added to the bank. If the file also has a <em>Test</em> sheet, a test is made from them at the same time.</p>
+        <div class="field-row upload-row">
+          <div class="field"><label for="bank-file">Question sheet (.xlsx)</label><input id="bank-file" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
+          <div class="field" data-bank-series-field hidden><label for="bank-series">Put the test in this series</label><select id="bank-series" name="seriesId" data-series-select-bank></select></div>
+        </div>
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary" type="submit" data-bank-check>Check sheet</button>
+        <div data-bank-report></div>
+      </form>
       <section class="series-card">
         <div class="series-head"><h2>Questions in the bank</h2><span class="muted small" data-bank-total></span></div>
         <form class="bank-filters" data-bank-filters>
@@ -103,6 +129,7 @@ eleventyExcludeFromCollections: true
         <div class="table-wrap"><table class="app-table bank-table" data-bank-table></table></div>
         <button type="button" class="btn btn-outline btn-sm more-btn" data-bank-more hidden>Show more</button>
       </section>
+      <p class="muted small">To make a test from these questions, go to <button type="button" class="link-btn" data-goto="tests">Tests</button> and open <em>Make a test from the bank</em>.</p>
     </div>
 
     <div data-panel="results" hidden>
