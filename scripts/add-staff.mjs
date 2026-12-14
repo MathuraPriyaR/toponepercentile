@@ -13,6 +13,10 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { hashPassword } from "../lib/crypto.js";
 
+if (!process.stdin.isTTY && !process.argv.includes("--persist-to")) {
+  console.error("This asks for a password, so run it in the Terminal app (not with ! in Claude Code):\n  npm run staff:add");
+  process.exit(1);
+}
 const local = process.argv.includes("--local");
 const pi = process.argv.indexOf("--persist-to");
 const persist = pi > -1 ? ["--persist-to", process.argv[pi + 1]] : []; // used by the self-check only
