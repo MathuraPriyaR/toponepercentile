@@ -1,0 +1,17 @@
+<dialog class="exam-dialog" data-report-dialog aria-labelledby="report-h">
+  <form method="dialog" data-report-form novalidate>
+    <h2 id="report-h">Report a problem with <span data-report-q></span></h2>
+    <p class="muted small">A TOP teacher checks every report. If the question or key was wrong, it is corrected and everyone's marks are updated.</p>
+    <fieldset class="report-kinds">
+      <legend class="sr-only">What is wrong?</legend>
+      <label><input type="radio" name="kind" value="key"> I think the answer key is wrong</label>
+      <label><input type="radio" name="kind" value="question"> The question has a mistake or is unclear</label>
+      <label><input type="radio" name="kind" value="options"> An option is wrong, missing or repeated</label>
+      <label><input type="radio" name="kind" value="image"> A picture or formula doesn't show properly</label>
+      <label><input type="radio" name="kind" value="other"> Something else</label>
+    </fieldset>
+    <div class="field"><label for="report-msg">Details <span class="optional">(optional)</span></label><textarea id="report-msg" name="message" rows="3" maxlength="500"></textarea></div>
+    <p class="form-error" data-error hidden></p>
+    <div class="dialog-actions"><button type="button" class="btn btn-outline" data-report-cancel>Cancel</button><button type="submit" class="btn btn-primary" value="send">Send report</button></div>
+  </form>
+</dialog>

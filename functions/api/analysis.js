@@ -3,23 +3,24 @@
 // Batch average is shown only when at least 3 students have taken a test, so no one's score can be worked out.
 import { json, now } from "../../lib/http.js";
 import { requireUser } from "../../lib/auth.js";
-import { finalize } from "../../lib/tests.js";
+import { finalize, freshAttempt } from "../../lib/tests.js";
 
 const MIN_FOR_AVERAGE = 3;
 
 export async function onRequestGet({ env, data }) {
   const u = requireUser(data);
   const { results: rows } = await env.DB.prepare(
-    `SELECT a.*, t.title, t.kind, t.sections, t.duration_min, s.id AS series_id, s.title AS series_title, s.exam
+    `SELECT a.*, t.title, t.kind, t.sections, t.duration_min, t.key_version AS test_key_version, s.id AS series_id, s.title AS series_title, s.exam
      FROM attempts a JOIN tests t ON t.id = a.test_id JOIN series s ON s.id = t.series_id
      WHERE a.user_id = ? ORDER BY a.started_at`
   ).bind(u.id).all();
 
-  // Score any attempt whose time ran out without a submit.
+  // Score any attempt whose time ran out without a submit, and re-mark any scored before a key correction.
   const attempts = [];
   for (const r of rows) {
-    if (r.submitted_at) attempts.push(r);
-    else if (now() > r.deadline + 5) attempts.push({ ...r, ...(await finalize(env, r, { id: r.test_id, sections: r.sections })) });
+    const test = { id: r.test_id, sections: r.sections, key_version: r.test_key_version };
+    if (r.submitted_at) attempts.push({ ...r, ...(await freshAttempt(env, r, test)) });
+    else if (now() > r.deadline + 5) attempts.push({ ...r, ...(await finalize(env, r, test)) });
   }
   if (!attempts.length) return json({ attempts: [] });
 

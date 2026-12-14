@@ -65,6 +65,26 @@
     return n && /^\/[a-z0-9/_?=&-]*$/i.test(n) && n.indexOf("//") === -1 ? n : "/account/";
   }
   function toLogin() { location.replace("/login/?next=" + encodeURIComponent(location.pathname + location.search)); }
+  // "Report a problem" with a question (exam player and result page share one dialog).
+  var REPORT_KIND = { key: "Answer key", question: "Question", options: "Options", image: "Picture or formula", other: "Something else" };
+  function reportQuestion(root, qid, label, done) {
+    var d = $("[data-report-dialog]", root);
+    var f = $("[data-report-form]", d);
+    f.reset(); setError(f, null);
+    $("[data-report-q]", d).textContent = label;
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var k = $("input[name=kind]:checked", f);
+      if (!k) { setError(f, { message: "Choose what is wrong." }); return; }
+      setError(f, null); busy(f, true);
+      api("/api/questions/" + qid + "/report", { method: "POST", body: { kind: k.value, message: f.elements.message.value } })
+        .then(function () { d.close(); if (done) done(k.value); })
+        .catch(function (err) { setError(f, err); })
+        .then(function () { busy(f, false); });
+    };
+    $("[data-report-cancel]", d).onclick = function () { d.close(); };
+    d.showModal();
+  }
   function renderMath(node) {
     if (window.renderMathInElement) {
       window.renderMathInElement(node, {
@@ -788,7 +808,7 @@
   // ---------- exam player ----------
   if (page === "exam") {
     var testId = param("id");
-    var st = { questions: [], answers: {}, seen: {}, times: {}, cur: 0, offset: 0, deadline: 0, attemptId: null, submitting: false, pending: {}, saving: 0, qStart: null };
+    var st = { questions: [], answers: {}, seen: {}, times: {}, cur: 0, offset: 0, deadline: 0, attemptId: null, submitting: false, pending: {}, saving: 0, qStart: null, reported: {} };
     var ui = $("[data-ui]", root);
     var fail = function (msg) { show($("[data-loading]", root), false); $("[data-error-text]", root).textContent = msg; show($("[data-error-panel]", root), true); };
     var nowSec = function () { return Date.now() / 1000 + st.offset; };
@@ -877,6 +897,10 @@
         var q = cq(), a = st.answers[q.id]; setAnswer(q, a ? a.v : null, true); go(st.cur + 1);
       });
       $("[data-submit]", root).addEventListener("click", confirmSubmit);
+      $("[data-report]", root).addEventListener("click", function () {
+        var q = cq();
+        reportQuestion(root, q.id, "question " + (st.cur + 1), function () { st.reported[q.id] = 1; renderQuestion(); saveState("Report sent. Thank you.", "is-ok"); });
+      });
       $$("dialog [data-close]", root).forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
       $("[data-open-instr]", root).addEventListener("click", function () {
         fillSteps($("[data-instr-steps]", root), $("[data-instr-extra]", root));
@@ -893,6 +917,7 @@
       window.addEventListener("beforeunload", beforeUnload);
       document.addEventListener("keydown", function (e) {
         if (e.target.matches("input[type=text], input[inputmode], textarea")) return;
+        if ($("dialog[open]", root)) return;
         if (e.key === "ArrowRight") go(st.cur + 1);
         if (e.key === "ArrowLeft") go(st.cur - 1);
       });
@@ -953,6 +978,7 @@
       var typeName = { single: "Single correct", multi: "One or more correct", numerical: "Numerical answer" }[q.type];
       $("[data-qmarks]", root).textContent = typeName + " · +" + q.marks[0] + (q.marks[1] ? " / " + q.marks[1] : "") + (q.partial ? " · partial marks" : "");
       var body = $("[data-qbody]", root); body.textContent = q.body; renderMath(body);
+      var rb = $("[data-report]", root); rb.disabled = !!st.reported[q.id]; rb.textContent = st.reported[q.id] ? "Reported" : "Report a problem";
       var img = $("[data-qimg]", root);
       if (q.image) { img.src = q.image; show(img, true); } else { img.removeAttribute("src"); show(img, false); }
       var box = $("[data-qanswer]", root); box.innerHTML = "";
@@ -1090,7 +1116,7 @@
     var fmtAns = function (q, v) {
       if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) return "Not answered";
       if (q.type === "numerical") return typeof v === "object" ? String(v.value) + (v.tol ? " (±" + v.tol + ")" : "") : String(v);
-      return (Array.isArray(v) ? v : [v]).map(function (i) { return String.fromCharCode(65 + Number(i)); }).join(", ");
+      return (Array.isArray(v) ? v : [v]).map(function (i) { return String.fromCharCode(65 + Number(i)); }).join(q.type === "single" ? " or " : ", ");
     };
     var table = function (node, heads, rows) {
       node.innerHTML = "";
@@ -1113,6 +1139,29 @@
       });
       var attempted = b.correct + b.wrong + (b.partial || 0);
       counts.append(el("li", {}, [el("strong", { text: pct(b.correct, attempted) + "%" }), "Accuracy"]));
+
+      // Answer-key corrections made after the test (already in the score).
+      var changes = d.keyChanges || [], changedQ = {};
+      show($("[data-key-notice]", root), changes.length > 0);
+      changes.forEach(function (c) {
+        changedQ[c.questionId] = c;
+        $("[data-key-changes]", root).append(el("li", {}, [el("strong", { text: "Q" + c.number + ": " }), c.text + (c.reason ? " " + c.reason : ""), el("span", { class: "muted small", text: " · " + fmtDate(c.at) })]));
+      });
+      var myReports = {};
+      (d.reports || []).forEach(function (r) { myReports[r.questionId] = r; });
+      var reportLine = function (q, label) {
+        var r = myReports[q.id], box = el("div", { class: "rq-report" });
+        var draw = function () {
+          box.innerHTML = "";
+          if (!r) { box.append(el("button", { type: "button", class: "link-btn", text: "Report a problem", onclick: function () {
+            reportQuestion(root, q.id, label, function (kind) { r = { status: "open", kind: kind }; draw(); });
+          } })); return; }
+          box.append(el("span", { class: "report-state is-" + r.status, text: r.status === "open" ? "You reported this (" + REPORT_KIND[r.kind].toLowerCase() + "). TOP will reply here."
+            : (r.status === "fixed" ? "Your report was accepted: " : "TOP checked your report: ") + r.reply }));
+        };
+        draw();
+        return box;
+      };
 
       var times = d.attempt.times || {}, subjTime = {};
       (d.questions || []).forEach(function (q) { if (times[q.id]) subjTime[q.subject || "General"] = (subjTime[q.subject || "General"] || 0) + times[q.id]; });
@@ -1180,7 +1229,7 @@
           var r = q.result.status;
           var body = el("div", { class: "rq-body", text: q.body });
           var li = el("li", { class: "rq rq-" + r, "data-status": r === "partial" ? "wrong" : r }, [
-            el("div", { class: "rq-head" }, [el("strong", { text: "Q" + (i + 1) }), el("span", { class: "rq-tag", text: { correct: "Correct", wrong: "Wrong", partial: "Partly correct", skipped: "Not answered" }[r] + " · " + (q.result.marks > 0 ? "+" : "") + q.result.marks }), times[q.id] ? el("span", { class: "rq-time", text: fmtSecs(times[q.id]) }) : null, el("span", { class: "rq-topic", text: q.subject + (q.topic ? " · " + q.topic : "") })]),
+            el("div", { class: "rq-head" }, [el("strong", { text: "Q" + (i + 1) }), el("span", { class: "rq-tag", text: (q.result.bonus ? "Dropped: full marks to all" : { correct: "Correct", wrong: "Wrong", partial: "Partly correct", skipped: "Not answered" }[r]) + " · " + (q.result.marks > 0 ? "+" : "") + q.result.marks }), times[q.id] ? el("span", { class: "rq-time", text: fmtSecs(times[q.id]) }) : null, el("span", { class: "rq-topic", text: q.subject + (q.topic ? " · " + q.topic : "") })]),
             body,
             q.image ? el("img", { class: "q-img", src: q.image, alt: "" }) : null,
             q.options ? el("ol", { class: "rq-opts", type: "A" }, q.options.map(function (o, k) {
@@ -1189,6 +1238,8 @@
             })) : null,
             el("p", { class: "rq-ans" }, [el("span", {}, ["Your answer: ", el("strong", { text: fmtAns(q, q.yours) })]), el("span", {}, ["Correct answer: ", el("strong", { text: fmtAns(q, q.answer) })])]),
             q.solution ? el("div", { class: "rq-sol" }, [el("strong", { text: "Solution" }), el("div", { text: q.solution })]) : null,
+            changedQ[q.id] ? el("p", { class: "rq-changed", text: "Corrected after the test: " + changedQ[q.id].text }) : null,
+            reportLine(q, "Q" + (i + 1)),
           ]);
           list.append(li);
         });
@@ -1214,15 +1265,16 @@
 
   // ---------- staff panel ----------
   if (page === "staff") {
-    var S = { users: [], series: [], attempts: [] };
+    var S = { users: [], series: [], attempts: [], checks: [], reports: [], stats: null };
     var alertEl = $("[data-alert]", root);
     var note = function (msg, bad) { alertEl.textContent = msg; alertEl.classList.toggle("is-bad", !!bad); show(alertEl, true); clearTimeout(note.t); note.t = setTimeout(function () { show(alertEl, false); }, 5000); };
     var act = function (p) { return p.then(function () { return reload(); }).catch(function (e) { note(e.message, true); }); };
 
     var reload = function () {
       return Promise.all([api("/api/admin/users"), api("/api/admin/series"), api("/api/admin/attempts")]).then(function (r) {
-        S.users = r[0].users; S.series = r[1].series; S.attempts = r[2].attempts;
+        S.users = r[0].users; S.series = r[1].series; S.checks = r[1].checks || []; S.attempts = r[2].attempts;
         drawStudents(); drawSeries(); drawAttempts();
+        return loadReports();
       });
     };
 
@@ -1291,7 +1343,13 @@
             el("td", {}, [el("strong", { text: t.title }), t.kind === "chapter" ? el("span", { class: "badge", text: "Chapter test" }) : null, el("br"), el("span", { class: "muted small", text: t.slug + (t.opens_at ? " · opens " + fmtDate(t.opens_at) : "") + (t.closes_at ? " · closes " + fmtDate(t.closes_at) : "") })]),
             el("td", { text: t.question_count + " Q · " + t.duration_min + " min" }),
             el("td", { text: t.attempt_count }),
-            el("td", {}, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.published, onchange: function (e) { act(api("/api/admin/tests/" + t.id, { method: "PATCH", body: { published: e.target.checked } })); } }), "Visible to students"])]),
+            el("td", {}, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.published, onchange: function (e) {
+                if (e.target.checked && t.missing) { e.target.checked = false; openChecklist(t); return; }
+                act(api("/api/admin/tests/" + t.id, { method: "PATCH", body: { published: e.target.checked } }));
+              } }), "Visible to students"]),
+              el("button", { type: "button", class: "check-btn" + (t.missing ? "" : " is-done"), onclick: function () { openChecklist(t); },
+                text: t.missing ? "Checklist: " + (S.checks.length + 3 - t.missing) + " of " + (S.checks.length + 3) + " done" : "Checked, signed off by " + t.checklist.by }),
+              t.open_reports ? el("button", { type: "button", class: "report-btn", text: t.open_reports + " student report" + (t.open_reports === 1 ? "" : "s"), onclick: function () { $('[data-tab="reports"]', root).click(); } }) : null]),
             el("td", {}, [el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: !!t.answers_released, onchange: function (e) { act(api("/api/admin/tests/" + t.id, { method: "PATCH", body: { answersReleased: e.target.checked } })); } }), "Show answers after submit"])]),
             el("td", {}, [el("div", { class: "row-actions" }, [
               el("a", { class: "btn btn-outline btn-sm", href: "/test/?id=" + t.id, target: "_blank", text: "Preview" }),
@@ -1336,7 +1394,182 @@
       });
       t.append(tb);
     };
-    $("[data-result-test]", root).addEventListener("change", drawAttempts);
+    $("[data-result-test]", root).addEventListener("change", function () { drawAttempts(); loadStats(); });
+
+    // ---------- Release checklist (lib/checklist.js) ----------
+    var openChecklist = function (t) {
+      var d = $("[data-check-dialog]"), f = $("[data-check-form]", d), c = t.checklist || {};
+      setError(f, null);
+      $("[data-check-title]", d).textContent = t.title;
+      var box = $("[data-check-items]", d); box.innerHTML = "";
+      S.checks.forEach(function (k) { box.append(el("label", { class: "check-field" }, [el("input", { type: "checkbox", name: k[0], checked: !!c[k[0]] }), el("span", { text: k[1] })])); });
+      f.elements.target.value = c.target || ""; f.elements.graded.value = c.graded || ""; f.elements.by.value = c.by || "";
+      var lv = $("[data-check-levels]", d);
+      lv.textContent = c.at ? "Last saved " + fmtDate(c.at) + "." : "";
+      api("/api/admin/tests/" + t.id + "/stats").then(function (st) {
+        var tagged = st.items.filter(function (i) { return i.difficulty; });
+        if (!tagged.length) return;
+        var avg = tagged.reduce(function (a, i) { return a + i.difficulty; }, 0) / tagged.length;
+        lv.textContent = "Questions tagged with a level: " + tagged.length + " of " + st.items.length + ", average " + (Math.round(avg * 10) / 10) + ". " + lv.textContent;
+      }).catch(function () {});
+      $("[data-close]", d).onclick = function () { d.close(); };
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var publish = !!(e.submitter && e.submitter.value === "publish");
+        var body = { checklist: formData(f) };
+        if (publish) body.published = true;
+        setError(f, null); busy(f, true);
+        api("/api/admin/tests/" + t.id, { method: "PATCH", body: body }).then(function () {
+          d.close(); note(publish ? t.title + " is now visible to students." : "Checklist saved."); return reload();
+        }).catch(function (err) {
+          var m = err.data && err.data.missing;
+          setError(f, { message: err.message + (m && m.length ? " Still needed: " + m.join("; ") + "." : "") });
+        }).then(function () { busy(f, false); });
+      };
+      d.showModal();
+    };
+
+    // ---------- Fix the answer key: PATCH /api/admin/questions/<id>, then re-mark in batches ----------
+    var KEY_LETTERS = "ABCDEFGHIJ";
+    var openKeyFix = function (qid) {
+      return api("/api/admin/questions/" + qid).then(function (d) {
+        var q = d.question, dlg = $("[data-key-dialog]"), f = $("[data-key-form]", dlg);
+        f.reset(); setError(f, null);
+        $("[data-key-where]", dlg).textContent = q.testTitle + " · Q" + q.number + " · " + (q.subject || "") + (q.chapter ? " · " + q.chapter : "") + " · key now: " + q.keyText + (q.bonus ? " (dropped)" : "");
+        var body = $("[data-key-body]", dlg); body.textContent = q.body;
+        var ob = $("[data-key-options]", dlg); ob.innerHTML = "";
+        show(ob, !!q.options); show($("[data-key-num]", dlg), !q.options);
+        if (q.options) {
+          ob.append(el("p", { class: "field-label", text: q.type === "single" ? "Correct option (tick two or more to accept any of them)" : "Correct options (a student must choose all of them)" }));
+          q.options.forEach(function (o, i) {
+            ob.append(el("label", { class: "check-field key-opt" }, [el("input", { type: "checkbox", name: "opt", value: String(i), checked: q.answer.indexOf(i) !== -1 }), el("span", {}, [el("strong", { text: KEY_LETTERS[i] + ". " }), o])]));
+          });
+        } else { f.elements.value.value = q.answer.value; f.elements.tol.value = q.answer.tol || 0; }
+        f.elements.marksCorrect.value = q.marksCorrect; f.elements.marksWrong.value = q.marksWrong;
+        f.elements.bonus.checked = q.bonus;
+        show($("[data-key-bank]", dlg), !!q.bankId);
+        renderMath(body); renderMath(ob);
+        var hist = $("[data-key-history]", dlg); hist.innerHTML = "";
+        if (d.reports.length) hist.append(el("div", { class: "key-hist" }, [el("strong", { text: "Student reports" }), el("ul", {}, d.reports.map(function (r) {
+          return el("li", { text: r.name + ": " + REPORT_KIND[r.kind] + (r.message ? ". " + r.message : "") + (r.status === "open" ? "" : " (answered)") });
+        }))]));
+        if (d.changes.length) hist.append(el("div", { class: "key-hist" }, [el("strong", { text: "Earlier corrections" }), el("ul", {}, d.changes.map(function (c) {
+          return el("li", { text: fmtDate(c.changed_at) + ": " + c.reason });
+        }))]));
+        var impact = $("[data-key-impact]", dlg);
+        impact.textContent = d.submitted ? d.submitted + " submitted attempt" + (d.submitted === 1 ? "" : "s") + " will be re-marked, and open reports on this question will be answered with your reason." : "Nobody has submitted this test yet.";
+        $("[data-close]", dlg).onclick = function () { dlg.close(); };
+        f.onsubmit = function (e) {
+          e.preventDefault();
+          var b = { reason: f.elements.reason.value, bonus: f.elements.bonus.checked, marksCorrect: f.elements.marksCorrect.value, marksWrong: f.elements.marksWrong.value, updateBank: f.elements.updateBank.checked };
+          b.answer = q.options ? $$("input[name=opt]:checked", f).map(function (x) { return Number(x.value); }) : { value: f.elements.value.value, tol: f.elements.tol.value };
+          setError(f, null); busy(f, true);
+          var total = 0;
+          var more = function (r) {
+            total += r.rescored;
+            if (!r.left) return total;
+            impact.textContent = "Re-marking… " + r.left + " left";
+            return api("/api/admin/tests/" + q.testId + "/rescore", { method: "POST" }).then(more);
+          };
+          api("/api/admin/questions/" + q.id, { method: "PATCH", body: b }).then(more).then(function (n) {
+            dlg.close(); note("Key corrected. " + n + " attempt" + (n === 1 ? "" : "s") + " re-marked.");
+            return reload().then(loadStats);
+          }).catch(function (err) { setError(f, err); }).then(function () { busy(f, false); });
+        };
+        dlg.showModal();
+      }).catch(function (e) { note(e.message, true); });
+    };
+
+    // ---------- Student reports ----------
+    var loadReports = function () {
+      var all = $("[data-reports-all]", root).checked;
+      return api("/api/admin/reports" + (all ? "?status=all" : "")).then(function (d) { S.reports = d.reports; drawReports(); });
+    };
+    var ago = function (sec) { var days = Math.floor((Date.now() / 1000 - sec) / 86400); return days < 1 ? "today" : days === 1 ? "1 day ago" : days + " days ago"; };
+    var drawReports = function () {
+      var open = S.reports.filter(function (r) { return r.status === "open"; });
+      $("[data-report-count]", root).textContent = open.length ? open.length : "";
+      var wrap = $("[data-reports]", root); wrap.innerHTML = "";
+      if (!S.reports.length) { wrap.append(el("p", { class: "muted", text: "No reports waiting. Students' reports on questions appear here." })); return; }
+      var groups = [], byQ = {};
+      S.reports.forEach(function (r) { if (!byQ[r.question_id]) { byQ[r.question_id] = []; groups.push(byQ[r.question_id]); } byQ[r.question_id].push(r); });
+      groups.forEach(function (g) {
+        var r0 = g[0], waiting = g.filter(function (r) { return r.status === "open"; });
+        var reply = el("form", { class: "report-reply", hidden: true }, [
+          el("textarea", { name: "reply", rows: 2, maxlength: 300, placeholder: "The key is right: (explain briefly, students see this)" }),
+          el("p", { class: "form-error", "data-error": "", hidden: true }),
+          el("button", { type: "submit", class: "btn btn-primary btn-sm", text: "Send reply to " + waiting.length + " student" + (waiting.length === 1 ? "" : "s") }),
+        ]);
+        onSubmit(reply, function () {
+          return api("/api/admin/reports", { method: "POST", body: { questionId: r0.question_id, status: "no_change", reply: reply.elements.reply.value } })
+            .then(function () { note("Reply sent."); return reload(); });
+        });
+        var card = el("section", { class: "series-card report-card" + (waiting.length ? "" : " is-answered") }, [
+          el("div", { class: "series-head" }, [el("h2", { text: r0.test_title + " · Q" + r0.number }), el("span", { class: "badge", text: "Key: " + r0.keyText + (r0.bonus ? " (dropped)" : "") }),
+            el("span", { class: "muted small", text: waiting.length ? waiting.length + " waiting, oldest " + ago(Math.min.apply(null, waiting.map(function (r) { return r.created_at; }))) : "answered" })]),
+          el("p", { class: "report-q", text: r0.body }),
+          el("ul", { class: "report-list" }, g.map(function (r) {
+            return el("li", {}, [el("strong", { text: r.name }), " · " + REPORT_KIND[r.kind] + (r.message ? ": " + r.message : ""), el("span", { class: "muted small", text: " · " + ago(r.created_at) }),
+              r.status === "open" ? null : el("div", { class: "report-state is-" + r.status, text: (r.status === "fixed" ? "Key corrected: " : "Key kept: ") + r.reply })]);
+          })),
+          waiting.length ? el("div", { class: "row-actions" }, [
+            el("button", { type: "button", class: "btn btn-primary btn-sm", text: "Fix the key…", onclick: function () { openKeyFix(r0.question_id); } }),
+            el("button", { type: "button", class: "btn btn-outline btn-sm", text: "The key is right", onclick: function () { reply.hidden = false; reply.elements.reply.focus(); } }),
+          ]) : null,
+          reply,
+        ]);
+        wrap.append(card);
+      });
+      renderMath(wrap);
+    };
+    $("[data-reports-all]", root).addEventListener("change", loadReports);
+
+    // ---------- Question analysis for one test (lib/item-stats.js) ----------
+    var loadStats = function () {
+      var id = $("[data-result-test]", root).value;
+      var tbl = $("[data-stats-table]", root); tbl.innerHTML = "";
+      show($("[data-stats-hint]", root), !id); show($("[data-stats-filter]", root), false);
+      $("[data-stats-summary]", root).textContent = "";
+      if (!id) { S.stats = null; return Promise.resolve(); }
+      return api("/api/admin/tests/" + id + "/stats").then(function (d) { S.stats = d; drawStats(); }).catch(function (e) { note(e.message, true); });
+    };
+    var drawStats = function () {
+      var d = S.stats, tbl = $("[data-stats-table]", root); tbl.innerHTML = "";
+      $("[data-stats-summary]", root).textContent = d.n + " student" + (d.n === 1 ? "" : "s") + " submitted" +
+        (d.n < d.minForFlags ? " · flags start at " + d.minForFlags + " students" : " · " + d.flagged + " question" + (d.flagged === 1 ? "" : "s") + " flagged");
+      show($("[data-stats-filter]", root), d.flagged > 0);
+      var onlyFlagged = $("[data-stats-flagged]", root).checked;
+      var hasGroups = d.items.some(function (i) { return i.top !== null; });
+      tbl.append(el("thead", {}, [el("tr", {}, ["Q", "Question", "Key", "Level", "Right", "Left out", "Answers given", "Avg time"].concat(hasGroups ? ["Top ⅓ / bottom ⅓"] : []).concat(["Check", ""]).map(function (h) { return el("th", { text: h }); }))]));
+      var tb = el("tbody");
+      d.items.forEach(function (it) {
+        if (onlyFlagged && !it.flags.length && !it.openReports) return;
+        var given = it.picks ? it.picks.map(function (n, i) { return el("span", { class: "pick" + (it.answer.indexOf(i) !== -1 ? " is-key" : ""), text: KEY_LETTERS[i] + " " + n }); })
+          : (it.commonValues || []).map(function (v) { return el("span", { class: "pick", text: v.value + " ×" + v.count }); });
+        var checks = it.flags.map(function (f) { return el("li", { class: "flag flag-" + f.code, text: f.text }); });
+        if (it.openReports) checks.push(el("li", { class: "flag flag-report", text: it.openReports + " open report" + (it.openReports === 1 ? "" : "s") }));
+        if (it.corrections) checks.push(el("li", { class: "flag flag-fixed", text: "Key corrected" + (it.corrections > 1 ? " ×" + it.corrections : "") }));
+        if (it.bonus) checks.push(el("li", { class: "flag flag-fixed", text: "Dropped: full marks to all" }));
+        tb.append(el("tr", { class: it.flags.length ? "is-flagged" : "" }, [
+          el("td", { text: "Q" + it.number }),
+          el("td", { class: "stats-q" }, [el("span", { class: "muted small", text: [it.subject, it.chapter || it.topic].filter(Boolean).join(" · ") }), el("div", { text: it.body })]),
+          el("td", { text: it.keyText }),
+          el("td", { class: "nowrap", title: "Tagged level → level the results suggest" }, it.difficulty
+            ? [el("span", { class: "level-pill lv-" + it.difficulty, text: String(it.difficulty) }), it.resultLevel ? el("span", { class: "muted small", text: " → " + it.resultLevel }) : null]
+            : [el("span", { class: "muted small", text: it.resultLevel ? "untagged, ≈" + it.resultLevel : "–" })]),
+          el("td", { text: it.n ? it.pctCorrect + "%" : "–" }),
+          el("td", { text: it.n ? it.pctSkipped + "%" : "–" }),
+          el("td", { class: "picks" }, given.length ? given : ["–"]),
+          el("td", { class: "nowrap", text: it.avgSecs ? fmtSecs(it.avgSecs) : "–" }),
+        ].concat(hasGroups ? [el("td", { class: "nowrap", text: it.top === null ? "–" : it.top + "% / " + it.bottom + "%" })] : []).concat([
+          el("td", {}, checks.length ? [el("ul", { class: "flags" }, checks)] : ["–"]),
+          el("td", {}, [el("button", { type: "button", class: "btn btn-outline btn-sm", text: "Fix key", onclick: function () { openKeyFix(it.id); } })]),
+        ])));
+      });
+      tbl.append(tb);
+      renderMath(tbl);
+    };
+    $("[data-stats-flagged]", root).addEventListener("change", drawStats);
     $("[data-export]", root).addEventListener("click", function () {
       var only = $("[data-result-test]", root).value;
       var q = function (v) { v = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };

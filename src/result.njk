@@ -17,6 +17,11 @@ katex: true
         <div class="res-big"><strong data-score></strong><span data-max></span></div>
         <ul class="res-counts" data-counts></ul>
       </div>
+      <div class="key-notice" data-key-notice hidden>
+        <h2>Corrections after the test</h2>
+        <p class="muted small">Your score above already includes these.</p>
+        <ul data-key-changes></ul>
+      </div>
       <h2 class="res-h">By subject</h2>
       <div class="table-wrap"><table class="app-table" data-subjects></table></div>
       <div data-diff-wrap hidden>
@@ -36,4 +41,5 @@ katex: true
       </div>
       <p class="app-alert" data-locked hidden>Answers and solutions will appear here once TOP releases them.</p>
     </div>
+    {% include "report-dialog.njk" %}
 </div>

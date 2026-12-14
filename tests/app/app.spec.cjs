@@ -29,6 +29,12 @@ async function approvedStudent(email) {
   await a.post("/api/admin/grants", { data: { userId: user.id, seriesId: 1 } });
   return { a, s, user };
 }
+// Every test needs its release checklist done before it can be made visible.
+const CHECKED = { key: true, blind: true, novelty: true, dryrun: true, target: 3, graded: 3, by: "Test teacher" };
+async function publish(a, testId) {
+  const r = await a.patch(`/api/admin/tests/${testId}`, { data: { checklist: CHECKED, published: true } });
+  expect(r.status(), "publish").toBe(200);
+}
 async function uiLogin(page, who) {
   await page.goto("/login/");
   await page.fill("#li-email", who.email);
@@ -190,7 +196,7 @@ test.describe("admin", () => {
     const titles = async () => (await (await s.get("/api/series")).json()).series[0].tests.map((t) => t.title);
     expect(await titles()).not.toContain("Imported");
     expect((await s.post(`/api/tests/${testId}/start`)).status()).toBe(404);
-    await a.patch(`/api/admin/tests/${testId}`, { data: { published: true } });
+    await publish(a, testId);
     expect(await titles()).toContain("Imported");
     expect((await a.post("/api/admin/tests", { data: { seriesId: 1, test: { slug: "import-1", title: "Again", duration_min: 10, sections: [{ name: "P" }],
       questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 0 }] } } })).status(), "same slug needs replace").toBe(409);
@@ -385,7 +391,7 @@ test.describe("student pages", () => {
     const r = await a.post("/api/admin/tests", { data: { seriesId: 1, test: { slug: "chapter-1", title: "Kinematics chapter test", kind: "chapter", duration_min: 10,
       sections: [{ name: "Physics", subject: "Physics" }], questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 0, topic: "Kinematics" }] } } });
     const { testId } = await r.json();
-    await a.patch(`/api/admin/tests/${testId}`, { data: { published: true } });
+    await publish(a, testId);
     await page.reload();
     await expect(page.locator("[data-kind-tabs]")).toBeVisible();
     await expect(page.locator(".test-card")).toHaveCount(1);
@@ -430,7 +436,7 @@ test.describe("student pages", () => {
     const seriesId = (await sr.json()).series?.id ?? (await (await a.get("/api/admin/series")).json()).series.find((x) => x.slug === "neet-x").id;
     const t = await a.post("/api/admin/tests", { data: { seriesId, test: { slug: "neet-1", title: "NEET sample mock", duration_min: 10,
       sections: [{ name: "Biology", subject: "Biology" }], questions: [{ type: "single", body: "Q", options: ["a", "b"], answer: 0, topic: "Genetics" }] } } });
-    await a.patch(`/api/admin/tests/${(await t.json()).testId}`, { data: { published: true } });
+    await publish(a, (await t.json()).testId);
     await a.post("/api/admin/grants", { data: { userId: user.id, seriesId } });
     await uiLogin(page, { email: "multi1@x.test", password: "new-pass-123" });
     await page.goto("/account/tests/");
@@ -480,7 +486,7 @@ test.describe("question bank", () => {
     expect((await a.post("/api/admin/bank/build", { data: { seriesId: 1, title: "Bank built test", duration_min: 10, kind: "chapter", ids: pick.ids } })).status()).toBe(201);
     const t = (await (await a.get("/api/admin/series")).json()).series[0].tests.find((x) => x.title === "Bank built test");
     expect(t.published, "hidden until published").toBeFalsy();
-    await a.patch(`/api/admin/tests/${t.id}`, { data: { published: true } });
+    await publish(a, t.id);
     const { s } = await approvedStudent("bank1@x.test");
     const d = await (await s.post(`/api/tests/${t.id}/start`)).json();
     expect(d.questions.length).toBe(4);
@@ -516,5 +522,144 @@ test.describe("question bank", () => {
     await expect(page.locator(".bank-good")).toContainText("Saved 5 questions");
     await expect(page.locator("[data-bank-table] tbody tr", { hasText: "Sequences and Series" })).toHaveCount(1);
     await expect(page.locator(".series-card td", { hasText: "Sample bank test" })).toHaveCount(1);
+  });
+});
+
+test.describe("quality gates", () => {
+  // Two single-correct questions. The key for Q1 is deliberately wrong (B); the right answer is C.
+  const quiz = (slug) => ({ slug, title: "Key check " + slug, duration_min: 10, sections: [{ name: "Physics", subject: "Physics" }],
+    questions: [
+      { type: "single", body: "Q1: pick C", options: ["a", "b", "c", "d"], answer: 1, topic: "Friction" },
+      { type: "single", body: "Q2: pick A", options: ["a", "b", "c", "d"], answer: 0, topic: "Friction" },
+    ] });
+  async function takeQuiz(s, testId, picks) {
+    const d = await (await s.post(`/api/tests/${testId}/start`)).json();
+    for (let i = 0; i < picks.length; i++) await s.put(`/api/attempts/${d.attempt.id}/answer`, { data: { questionId: d.questions[i].id, v: picks[i] } });
+    await s.post(`/api/attempts/${d.attempt.id}/submit`);
+    return { attemptId: d.attempt.id, qids: d.questions.map((q) => q.id) };
+  }
+
+  test("a test becomes visible only after the release checklist is complete; re-importing resets it", async () => {
+    const a = await client(ADMIN);
+    const { testId } = await (await a.post("/api/admin/tests", { data: { seriesId: 1, test: quiz("gate-1") } })).json();
+    const r1 = await a.patch(`/api/admin/tests/${testId}`, { data: { published: true } });
+    expect(r1.status()).toBe(409);
+    expect((await r1.json()).missing).toHaveLength(7);
+    const r2 = await a.patch(`/api/admin/tests/${testId}`, { data: { checklist: { ...CHECKED, graded: null, by: "" }, published: true } });
+    expect(r2.status()).toBe(409);
+    expect((await r2.json()).missing).toHaveLength(2);
+    const series = async () => (await (await a.get("/api/admin/series")).json()).series[0].tests.find((t) => t.id === testId);
+    expect((await series()).missing, "partial ticks are saved").toBe(2);
+    await publish(a, testId);
+    expect((await series()).published).toBe(1);
+    await a.post("/api/admin/tests", { data: { seriesId: 1, replace: true, test: quiz("gate-1") } });
+    const after = await series();
+    expect([after.published, after.missing], "a replaced paper must be checked again").toEqual([0, 7]);
+  });
+
+  test("students report a question; fixing the key re-marks everyone and tells them what changed", async () => {
+    const a = await client(ADMIN);
+    const { testId } = await (await a.post("/api/admin/tests", { data: { seriesId: 1, test: quiz("key-1") } })).json();
+    await publish(a, testId);
+    const one = await approvedStudent("keyfix1@x.test"), two = await approvedStudent("keyfix2@x.test");
+    const t1 = await takeQuiz(one.s, testId, [2, 0]);   // right answer C, but the key says B → 4 − 1 = 3
+    const t2 = await takeQuiz(two.s, testId, [1, 0]);   // chose B → 8 for now
+    const score = async (s, id) => (await (await s.get(`/api/attempts/${id}`)).json()).attempt.score;
+    expect([await score(one.s, t1.attemptId), await score(two.s, t2.attemptId)]).toEqual([3, 8]);
+
+    const q1 = t1.qids[0];
+    expect((await one.s.post(`/api/questions/${q1}/report`, { data: { kind: "nope" } })).status()).toBe(400);
+    expect((await one.s.post(`/api/questions/${q1}/report`, { data: { kind: "key", message: "C is right" } })).status()).toBe(201);
+    const outsider = await client(STUDENT);
+    expect((await outsider.post(`/api/questions/${q1}/report`, { data: { kind: "key" } })).status(), "only students who took the test").toBe(403);
+    const queue = (await (await a.get("/api/admin/reports")).json()).reports.filter((r) => r.test_id === testId);
+    expect(queue.map((r) => [r.number, r.kind, r.keyText])).toEqual([[1, "key", "B"]]);
+
+    const stats = await (await a.get(`/api/admin/tests/${testId}/stats`)).json();
+    expect(stats.n).toBe(2);
+    expect(stats.items[0]).toMatchObject({ number: 1, pctCorrect: 50, picks: [0, 1, 1, 0], openReports: 1, flags: [] });
+
+    expect((await a.patch(`/api/admin/questions/${q1}`, { data: { answer: [2] } })).status(), "reason required").toBe(400);
+    const fix = await a.patch(`/api/admin/questions/${q1}`, { data: { answer: [2], reason: "The worked solution gives C." } });
+    expect(fix.status()).toBe(200);
+    expect(await fix.json()).toMatchObject({ rescored: 2, left: 0 });
+    expect([await score(one.s, t1.attemptId), await score(two.s, t2.attemptId)]).toEqual([8, 3]);
+
+    const res = await (await one.s.get(`/api/attempts/${t1.attemptId}`)).json();
+    expect(res.keyChanges[0]).toMatchObject({ number: 1, text: "Answer changed from B to C." });
+    expect(res.reports[0]).toMatchObject({ status: "fixed", reply: "The worked solution gives C." });
+    expect((await one.s.post(`/api/questions/${q1}/report`, { data: { kind: "key" } })).status(), "answered reports stay closed").toBe(409);
+
+    // With answers hidden, the notice says only that the question was re-marked.
+    await a.patch(`/api/admin/tests/${testId}`, { data: { answersReleased: false } });
+    const hidden = await (await two.s.get(`/api/attempts/${t2.attemptId}`)).json();
+    expect(hidden.keyChanges[0].text).toBe("Re-marked after a correction.");
+    expect(JSON.stringify(hidden)).not.toContain("worked solution");
+    await a.patch(`/api/admin/tests/${testId}`, { data: { answersReleased: true } });
+
+    // Dropping Q2 gives everyone its marks; the analysis page agrees.
+    await a.patch(`/api/admin/questions/${t1.qids[1]}`, { data: { answer: [0], bonus: true, reason: "Question printed wrongly." } });
+    expect(await score(two.s, t2.attemptId)).toBe(3);
+    const an = (await (await two.s.get("/api/analysis")).json()).attempts.find((x) => x.testId === testId);
+    expect(an.score).toBe(3);
+
+    // A second report on another question, answered "the key is right".
+    await two.s.post(`/api/questions/${t1.qids[0]}/report`, { data: { kind: "question", message: "unclear" } });
+    expect((await a.post("/api/admin/reports", { data: { questionId: t1.qids[0], status: "no_change", reply: "x" } })).status(), "reply needed").toBe(400);
+    expect(await (await a.post("/api/admin/reports", { data: { questionId: t1.qids[0], status: "no_change", reply: "The wording is standard." } })).json()).toMatchObject({ answered: 1 });
+    const r2 = (await (await two.s.get(`/api/attempts/${t2.attemptId}`)).json()).reports[0];
+    expect(r2).toMatchObject({ status: "no_change", reply: "The wording is standard." });
+  });
+
+  test("staff panel: checklist dialog publishes; key fix from the question analysis; student sees the notice", async ({ page }) => {
+    const a = await client(ADMIN);
+    const { testId } = await (await a.post("/api/admin/tests", { data: { seriesId: 1, test: quiz("key-ui") } })).json();
+    await uiLogin(page, ADMIN);
+    await page.goto("/staff/");
+    await page.click("[data-tab=tests]");
+    const row = page.locator(".series-card tr", { hasText: "Key check key-ui" });
+    await expect(row.locator(".check-btn")).toHaveText("Checklist: 0 of 7 done");
+    await row.locator(".switch input").first().click();
+    const dlg = page.locator("[data-check-dialog]");
+    await expect(dlg).toBeVisible();
+    await expect(row.locator(".switch input").first(), "not visible until checked").not.toBeChecked();
+    for (const box of await dlg.locator("[data-check-items] input").all()) await box.check();
+    await dlg.locator("select[name=target]").selectOption("3");
+    await dlg.locator("[data-check-publish]").click();
+    await expect(dlg.locator("[data-error]")).toContainText("Still needed");
+    await dlg.locator("select[name=graded]").selectOption("4");
+    await dlg.locator("input[name=by]").fill("UI teacher");
+    await dlg.locator("[data-check-publish]").click();
+    await expect(dlg).toBeHidden();
+    await expect(row.locator(".check-btn")).toHaveText("Checked, signed off by UI teacher");
+    await expect(row.locator(".switch input").first()).toBeChecked();
+
+    const st = await approvedStudent("keyui@x.test");
+    const t = await takeQuiz(st.s, testId, [2, 0]);
+    await page.click("[data-tab=results]");
+    await page.selectOption("[data-result-test]", String(testId));
+    const q1 = page.locator("[data-stats-table] tbody tr").first();
+    await expect(q1).toContainText("Q1");
+    await q1.locator("button", { hasText: "Fix key" }).click();
+    const kd = page.locator("[data-key-dialog]");
+    await expect(kd.locator("[data-key-impact]")).toContainText("1 submitted attempt will be re-marked");
+    await kd.locator(".key-opt input").nth(1).uncheck();
+    await kd.locator(".key-opt input").nth(2).check();
+    await kd.locator("textarea[name=reason]").fill("C is right.");
+    await kd.locator("button[type=submit]").click();
+    await expect(kd).toBeHidden();
+    await expect(page.locator("[data-alert]")).toContainText("1 attempt re-marked");
+    await expect(q1).toContainText("Key corrected");
+
+    const sp = await page.context().browser().newPage({ baseURL: BASE });
+    await uiLogin(sp, { email: "keyui@x.test", password: "new-pass-123" });
+    await sp.goto(`/result/?attempt=${t.attemptId}`);
+    await expect(sp.locator("[data-key-notice]")).toContainText("Q1: Answer changed from B to C.");
+    await expect(sp.locator("[data-score]")).toHaveText("8");
+    await sp.locator(".rq").nth(1).locator(".rq-report button").click();
+    await sp.locator("[data-report-dialog] input[value=options]").check();
+    await sp.locator("[data-report-dialog] button[type=submit]").click();
+    await expect(sp.locator(".rq").nth(1).locator(".report-state")).toContainText("You reported this");
+    await sp.close();
   });
 });

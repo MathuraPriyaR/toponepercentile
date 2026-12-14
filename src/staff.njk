@@ -19,6 +19,7 @@ eleventyExcludeFromCollections: true
       <button role="tab" data-tab="bank" aria-selected="false">Question bank</button>
       <button role="tab" data-tab="tests" aria-selected="false">Test series</button>
       <button role="tab" data-tab="results" aria-selected="false">Results</button>
+      <button role="tab" data-tab="reports" aria-selected="false">Reports <span class="count" data-report-count></span></button>
     </div>
     <p class="app-alert" data-alert hidden></p>
 
@@ -108,6 +109,58 @@ eleventyExcludeFromCollections: true
       <div class="staff-filter"><label>Test <select data-result-test><option value="">All tests</option></select></label>
         <button type="button" class="btn btn-outline btn-sm" data-export>Download CSV</button></div>
       <div class="table-wrap"><table class="app-table staff-table" data-attempts></table></div>
+      <section class="series-card stats-card" data-stats>
+        <div class="series-head"><h2>Question analysis</h2><span class="muted small" data-stats-summary></span></div>
+        <p class="muted small" data-stats-hint>Choose a test above to see how students did on each question. Questions that need a second look are flagged once at least 5 students have taken the test.</p>
+        <div class="stats-filter" data-stats-filter hidden><label><input type="checkbox" data-stats-flagged> Show only flagged questions</label></div>
+        <div class="table-wrap"><table class="app-table stats-table" data-stats-table></table></div>
+      </section>
+    </div>
+
+    <div data-panel="reports" hidden>
+      <div class="staff-filter"><label><input type="checkbox" data-reports-all> Show answered reports too</label></div>
+      <p class="muted small">Students report problems from the exam and their result page. Fix the key to re-mark everyone, or reply that the key is right. Students see your reply on their result page.</p>
+      <div data-reports></div>
     </div>
   </div>
+
+  <dialog class="exam-dialog exam-dialog-wide staff-dialog" data-check-dialog aria-labelledby="check-h">
+    <form method="dialog" data-check-form novalidate>
+      <div class="dialog-head"><h2 id="check-h">Release checklist</h2><button type="button" class="btn btn-outline btn-sm" data-close>Close</button></div>
+      <p class="muted small"><strong data-check-title></strong>. Students can see a test only after every item is done. Each tick is saved with your name and the time.</p>
+      <div class="check-items" data-check-items></div>
+      <div class="field-row">
+        <div class="field"><label>Target difficulty</label><select name="target"><option value="">Choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div class="field"><label>Graded difficulty</label><select name="graded"><option value="">Choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div class="field"><label>Signed off by</label><input name="by" maxlength="80" placeholder="Teacher's name"></div>
+      </div>
+      <p class="field-help">Graded difficulty: from the difficulty grader skill, run on the finished paper. <span data-check-levels></span></p>
+      <p class="form-error" data-error hidden></p>
+      <div class="dialog-actions"><button type="submit" class="btn btn-outline" value="save" data-check-save>Save</button><button type="submit" class="btn btn-primary" value="publish" data-check-publish>Save and make visible</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="exam-dialog exam-dialog-wide staff-dialog" data-key-dialog aria-labelledby="key-h">
+    <form method="dialog" data-key-form novalidate>
+      <div class="dialog-head"><h2 id="key-h">Fix the answer key</h2><button type="button" class="btn btn-outline btn-sm" data-close>Close</button></div>
+      <p class="muted small" data-key-where></p>
+      <div class="key-q" data-key-body></div>
+      <div class="field" data-key-options></div>
+      <div class="field-row" data-key-num hidden>
+        <div class="field"><label>Correct answer</label><input name="value" inputmode="decimal"></div>
+        <div class="field"><label>Tolerance (±)</label><input name="tol" inputmode="decimal"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Marks if correct</label><input name="marksCorrect" inputmode="decimal"></div>
+        <div class="field"><label>Marks if wrong</label><input name="marksWrong" inputmode="decimal"></div>
+      </div>
+      <label class="check-field"><input type="checkbox" name="bonus"><span>Drop this question: everyone gets full marks for it</span></label>
+      <label class="check-field" data-key-bank><input type="checkbox" name="updateBank" checked><span>Also correct it in the question bank, so later tests get the right key</span></label>
+      <div class="field"><label>Reason <span class="optional">(students see this)</span></label><textarea name="reason" rows="2" maxlength="300" placeholder="The key said B; the worked solution gives C."></textarea></div>
+      <div data-key-history></div>
+      <p class="form-error" data-error hidden></p>
+      <p class="field-help" data-key-impact></p>
+      <div class="dialog-actions"><button type="submit" class="btn btn-primary">Save and re-mark everyone</button></div>
+    </form>
+  </dialog>
 </section>
