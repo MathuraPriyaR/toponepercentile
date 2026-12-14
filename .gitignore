@@ -6,3 +6,6 @@ playwright-report/
 .dev.vars
 .wrangler/
 dist/
+
+# Personal helper scripts (not shared)
+add-staff.sh
