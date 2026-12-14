@@ -5,6 +5,7 @@ import { accessibleTest } from "../../../lib/tests.js";
 
 export async function onRequestGet({ env, data, params }) {
   const u = requireUser(data);
+  if (!env.QIMG) return fail(503, "Image storage isn't set up yet.");
   const parts = params.path || [];
   if (parts[0] !== "tests" || !/^\d+$/.test(parts[1] || "") || parts.length !== 3) return fail(404, "Not found.");
   await accessibleTest(env, u, parts[1]);

@@ -36,20 +36,31 @@ Tests: `npm run test:unit`, `npm test` (website), `npm run test:app` (logins and
    - (until the domain moves) `https://<project>.pages.dev/api/auth/google/callback`
 4. Put the Client ID and Client secret in `.dev.vars` (and later in Cloudflare, below).
 
-## Cloudflare (production)
+## Cloudflare
 
-1. Create a free account at https://dash.cloudflare.com. Then in this folder: `npx wrangler login`.
-2. Database and image storage:
-   ```
-   npx wrangler d1 create top-db              # copy the database_id it prints into wrangler.toml
-   npx wrangler r2 bucket create top-question-images
-   npm run db:migrate:remote
-   ```
-3. **Workers & Pages → Create → Pages → Connect to Git** → choose `MathuraPriyaR/toponepercentile`.
-   Build command `npm run build`, output folder `_site`. Bindings come from `wrangler.toml`.
-4. **Settings → Variables and secrets** (Production): `ADMIN_EMAILS` (your Gmail), `GOOGLE_CLIENT_ID`,
-   `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`.
-5. Test everything on the `https://<project>.pages.dev` address.
+Done once already (December 2026): `wrangler login`, two databases created and migrated, ids in `wrangler.toml`:
+
+| Database | Used by | Migrate with |
+|---|---|---|
+| `top-db` | production (toponepercentile.com, branch `main`) | `npm run db:migrate:remote` |
+| `top-db-preview` | every other branch, e.g. `https://test-series.toponepercentile.pages.dev` | `npm run db:migrate:preview` |
+
+Run both migrate commands whenever a new file appears in `migrations/`.
+
+Pages project (dashboard, once):
+1. **Workers & Pages → Create → Pages → Connect to Git** → `MathuraPriyaR/toponepercentile`.
+   Project name `toponepercentile`, production branch `main`, build command `npm run build`, output folder `_site`.
+   Bindings come from `wrangler.toml`.
+2. **Settings → Builds → Branch control**: automatic production deployments **off** until launch; preview deployments on.
+3. **Settings → Variables and secrets → Preview**: `ADMIN_EMAILS` = your email. (Production too, at launch.)
+4. Sign up on the test address with that email: it becomes the admin account.
+
+Question images (R2) are not switched on yet: enabling R2 asks for a card even on the free plan.
+When a test needs images: dashboard → R2 → enable, `npx wrangler r2 bucket create top-question-images`,
+and add an `[[r2_buckets]]` binding `QIMG` (top level and under `[env.preview]`) to `wrangler.toml`.
+
+At launch: merge `test-series` into `main`, switch production deployments on, set `ADMIN_EMAILS` for Production,
+then move the domain (below).
 
 ## Email sending (Resend)
 

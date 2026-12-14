@@ -1,6 +1,11 @@
 # Cloudflare Pages: the Eleventy site (_site) plus the /api functions in functions/.
 # Local:      npm run dev            (http://localhost:8788, local database in .wrangler/)
 # Secrets:    .dev.vars locally (see .dev.vars.example); Pages dashboard → Settings → Variables in production.
+#
+# Two databases, so trial accounts on the test address never mix with real students:
+#   production (toponepercentile.com, branch main) → top-db
+#   preview    (every other branch, e.g. test-series.toponepercentile.pages.dev) → top-db-preview
+# Question images (R2, binding QIMG) are not switched on yet; the image routes say so until they are.
 name = "toponepercentile"
 pages_build_output_dir = "_site"
 compatibility_date = "2025-09-01"
@@ -11,9 +16,14 @@ ENV = "production"
 [[d1_databases]]
 binding = "DB"
 database_name = "top-db"
-database_id = "00000000-0000-0000-0000-000000000000" # replaced with the real id after `wrangler d1 create top-db`
+database_id = "dd68a8c6-aa3a-40fc-9cc2-72dd695a74a0"
 migrations_dir = "migrations"
 
-[[r2_buckets]]
-binding = "QIMG"
-bucket_name = "top-question-images"
+[env.preview]
+vars = { ENV = "production" }
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "top-db-preview"
+database_id = "3892aede-320a-48d0-976d-b5982095e9cb"
+migrations_dir = "migrations"

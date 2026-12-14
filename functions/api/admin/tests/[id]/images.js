@@ -4,6 +4,7 @@ import { json, fail } from "../../../../../lib/http.js";
 const TYPES = { "image/png": 1, "image/jpeg": 1, "image/webp": 1, "image/gif": 1, "image/svg+xml": 1 };
 
 export async function onRequestPost({ request, env, params }) {
+  if (!env.QIMG) return fail(503, "Image storage isn't set up yet. Ask your developer to switch on R2 in Cloudflare.");
   const id = Number(params.id);
   const test = await env.DB.prepare("SELECT id FROM tests WHERE id = ?").bind(id).first();
   if (!test) return fail(404, "Test not found.");
