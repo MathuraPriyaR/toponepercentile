@@ -14,7 +14,8 @@
     "db:seed:local": "node scripts/seed-local.mjs --demo",
     "test:unit": "node --test tests/unit/",
     "test:app": "playwright test -c playwright.app.config.cjs",
-    "build:worker": "wrangler pages functions build --outdir=./dist/worker --compatibility-date=2025-09-01"
+    "build:worker": "wrangler pages functions build --outdir=./dist/worker --compatibility-date=2025-09-01",
+    "staff:add": "node scripts/add-staff.mjs"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2",

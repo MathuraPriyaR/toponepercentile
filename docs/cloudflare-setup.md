@@ -60,6 +60,13 @@ npx wrangler secret put ADMIN_EMAILS
 ```
 Then sign up on the test address with that email: it becomes the admin account.
 
+Adding staff (admins) directly, without the sign-up form:
+```
+npm run staff:add              # live database; asks for email, name and password (typed hidden)
+npm run staff:add -- --local   # the database on this computer
+```
+Running it again for the same email resets that person's password and signs them out everywhere.
+
 Question images (R2) are not switched on yet: enabling R2 asks for a card even on the free plan.
 When a test needs images: dashboard → R2 → enable, `npx wrangler r2 bucket create top-question-images`,
 and add an `[[r2_buckets]]` binding `QIMG` to `wrangler.toml`.
