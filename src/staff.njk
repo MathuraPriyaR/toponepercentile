@@ -4,6 +4,7 @@ permalink: /staff/
 title: Staff panel
 app: staff
 noindex: true
+katex: true
 eleventyExcludeFromCollections: true
 ---
 <section class="section app-section">
@@ -15,6 +16,7 @@ eleventyExcludeFromCollections: true
     <p class="app-loading" data-loading>Loading…</p>
     <div class="staff-tabs" role="tablist" data-tabs hidden>
       <button role="tab" data-tab="students" aria-selected="true">Students <span class="count" data-pending-count></span></button>
+      <button role="tab" data-tab="bank" aria-selected="false">Question bank</button>
       <button role="tab" data-tab="tests" aria-selected="false">Test series</button>
       <button role="tab" data-tab="results" aria-selected="false">Results</button>
     </div>
@@ -46,6 +48,60 @@ eleventyExcludeFromCollections: true
         </form>
       </div>
       <div data-series-list></div>
+    </div>
+
+    <div data-panel="bank" hidden>
+      <div class="staff-grid">
+        <form class="app-panel" data-bank-upload novalidate>
+          <h2>Upload a question sheet</h2>
+          <p class="field-help">Fill the <a href="/assets/templates/TOP-questions.xlsx" download>TOP question template (.xlsx)</a>, or a sheet Claude made from a paper. Every row is checked before anything is saved.</p>
+          <div class="field"><label>Question sheet (.xlsx)</label><input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
+          <div class="field" data-bank-series-field hidden><label>The sheet has a Test sheet: create the test in</label><select name="seriesId" data-series-select-bank></select></div>
+          <p class="form-error" data-error hidden></p>
+          <button class="btn btn-primary" type="submit" data-bank-check>Check sheet</button>
+          <div data-bank-report></div>
+        </form>
+        <form class="app-panel" data-bank-build novalidate>
+          <h2>Build a test from the bank</h2>
+          <div class="field"><label>Test series</label><select name="seriesId" data-series-select-build required></select></div>
+          <div class="field-row">
+            <div class="field"><label>Exam</label><select name="exam" data-build-exam></select></div>
+            <div class="field"><label>Class</label><select name="class" data-build-class><option value="">Any</option><option>9</option><option>10</option><option>11</option><option>12</option><option>Repeater</option></select></div>
+            <div class="field"><label>Subject</label><select name="subject" data-build-subject><option value="">All subjects</option></select></div>
+          </div>
+          <div class="field"><label>Chapters <span class="optional">(none ticked = all)</span></label><div class="chapter-picks" data-build-chapters><p class="muted small">Upload questions first.</p></div></div>
+          <div class="field"><label>How many questions at each difficulty</label>
+            <div class="diff-counts" data-build-counts>
+              <label>1<input type="number" min="0" max="300" name="d1" value="0"></label><label>2<input type="number" min="0" max="300" name="d2" value="0"></label><label>3<input type="number" min="0" max="300" name="d3" value="0"></label><label>4<input type="number" min="0" max="300" name="d4" value="0"></label><label>5<input type="number" min="0" max="300" name="d5" value="0"></label>
+            </div>
+            <p class="field-help" data-build-available></p>
+          </div>
+          <button class="btn btn-outline" type="button" data-build-pick>Pick questions</button>
+          <div data-build-picked></div>
+          <div data-build-final hidden>
+            <div class="field-row">
+              <div class="field"><label>Test title</label><input name="title" placeholder="Laws of Motion: chapter test 1"></div>
+              <div class="field"><label>Minutes</label><input name="duration" type="number" min="1" max="600" value="30"></div>
+              <div class="field"><label>Type</label><select name="kind"><option value="chapter">Chapter test</option><option value="full">Full length</option></select></div>
+            </div>
+            <p class="form-error" data-error hidden></p>
+            <button class="btn btn-primary" type="submit">Create test (hidden until you publish it)</button>
+          </div>
+        </form>
+      </div>
+      <section class="series-card">
+        <div class="series-head"><h2>Questions in the bank</h2><span class="muted small" data-bank-total></span></div>
+        <form class="bank-filters" data-bank-filters>
+          <select name="exam"><option value="">All exams</option></select>
+          <select name="class"><option value="">All classes</option><option>9</option><option>10</option><option>11</option><option>12</option><option>Repeater</option></select>
+          <select name="subject"><option value="">All subjects</option></select>
+          <select name="chapter"><option value="">All chapters</option></select>
+          <select name="difficulty"><option value="">Any difficulty</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          <input type="search" name="q" placeholder="Search text, topic, Q ID, source">
+        </form>
+        <div class="table-wrap"><table class="app-table bank-table" data-bank-table></table></div>
+        <button type="button" class="btn btn-outline btn-sm more-btn" data-bank-more hidden>Show more</button>
+      </section>
     </div>
 
     <div data-panel="results" hidden>

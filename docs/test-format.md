@@ -1,5 +1,7 @@
 # Test file format (TOP Test Series)
 
+> **Easier:** use the TOP question sheet (.xlsx) instead. See [question-sheet.md](question-sheet.md). This JSON format still works.
+
 Tests are imported on the **Staff panel → Test series → Import a test** as a `.json` file.
 Answers and solutions are stored only in the database, never on the public website or in GitHub.
 **Do not commit real test files to this repository** (it is public).

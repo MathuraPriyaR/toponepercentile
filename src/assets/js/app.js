@@ -590,6 +590,15 @@
           say(d >= 0 ? "up" : "down", ["Your latest test scored ", el("strong", { text: ps[ps.length - 1] + "%" }),
             d === 0 ? ", the same as the one before." : [", ", el("strong", { text: Math.abs(d) + " points " + (d > 0 ? "up" : "down") }), " on the one before."]].flat());
         }
+        // By difficulty (only tests built from the question bank have levels)
+        var DY = {};
+        A.forEach(function (a) { Object.keys(a.byDifficulty || {}).forEach(function (k) {
+          var x = a.byDifficulty[k], m = DY[k] || (DY[k] = { correct: 0, wrong: 0, partial: 0, skipped: 0, total: 0, secs: 0, lost: 0 });
+          Object.keys(m).forEach(function (f) { m[f] += x[f] || 0; });
+        }); });
+        var easy = ["1", "2"].reduce(function (o, k) { var m = DY[k]; if (m) { o.total += m.total; o.correct += m.correct; o.lost += m.lost; } return o; }, { total: 0, correct: 0, lost: 0 });
+        if (easy.total >= 4 && easy.lost > 0 && pct(easy.correct, easy.total) < 85)
+          say("target", ["On the easier questions (levels 1–2) you got ", el("strong", { text: pct(easy.correct, easy.total) + "%" }), " right and lost ", el("strong", { text: round1(easy.lost) + " marks" }), ". These are the quickest marks to win back: slow down and check them."]);
         if (neg >= 4 && acc < 80) say("warn", ["Wrong answers cost you ", el("strong", { text: round1(neg) + " negative marks" }), ". When you can't narrow a question to two options, leaving it is often the better choice."]);
         else if (slow) say("clock", [el("strong", { text: String(slow) }), slow === 1 ? " question" : " questions", " took over twice your usual time and were still wrong. Mark such a question for review and move on."]);
 
@@ -691,6 +700,17 @@
           var ans = m.correct + m.wrong + m.partial, a2 = ans ? pct(m.correct, ans) : 0;
           YL.append(el("li", { class: "lvl-" + level(a2) }, [
             el("span", { class: "ty-name" }, [el("strong", { text: typeName[k] }), el("small", { text: m.total + " questions · " + pct(ans, m.total) + "% attempted" + (m.secs ? " · " + fmtSecs(m.secs / m.total) + " each" : "") })]),
+            el("span", { class: "ty-acc" }, [el("strong", { text: ans ? a2 + "%" : "–" }), el("small", { text: "accuracy" })]),
+          ]));
+        });
+
+        var DL = $("[data-diff]", root); DL.innerHTML = "";
+        show($("[data-diff-wrap]", root), Object.keys(DY).length > 0);
+        ["1", "2", "3", "4", "5"].forEach(function (k) {
+          var m = DY[k]; if (!m) return;
+          var ans = m.correct + m.wrong + m.partial, a2 = ans ? pct(m.correct, ans) : 0;
+          DL.append(el("li", { class: "lvl-" + level(a2) }, [
+            el("span", { class: "ty-name" }, [el("strong", {}, [el("span", { class: "level-pill lv-" + k, text: k }), " Level " + k]), el("small", { text: m.total + " questions · " + round1(m.lost) + " marks lost" + (m.secs ? " · " + fmtSecs(m.secs / m.total) + " each" : "") })]),
             el("span", { class: "ty-acc" }, [el("strong", { text: ans ? a2 + "%" : "–" }), el("small", { text: "accuracy" })]),
           ]));
         });
@@ -1104,6 +1124,12 @@
         return row;
       });
       table($("[data-subjects]", root), ["Subject", "Marks", "Correct", "Wrong", "Not answered"].concat(hasTime ? ["Time spent"] : []).concat(["Score"]), subj);
+      var dk = Object.keys(b.byDifficulty || {}).sort();
+      show($("[data-diff-wrap]", root), dk.length > 0);
+      if (dk.length) table($("[data-diff]", root), ["Level", "Questions", "Correct", "Wrong", "Not answered", "Marks", "Score"], dk.map(function (k) {
+        var x = b.byDifficulty[k];
+        return [el("span", { class: "level-pill lv-" + k, text: k }), x.total, x.correct, x.wrong, x.skipped, x.score + " / " + x.max, bar(pct(x.score, x.max))];
+      }));
       // Topics: grouped by level (needs work open, the rest folded), with subject tabs.
       var tSubj = "All";
       var allTopics = Object.keys(b.byTopic).map(function (k) {
@@ -1284,6 +1310,12 @@
         ]));
       });
       if (rkeep) rsel.value = rkeep;
+      ["[data-series-select-bank]", "[data-series-select-build]"].forEach(function (q) {
+        var sl = $(q, root), k = sl.value; sl.innerHTML = "";
+        S.series.forEach(function (x) { sl.append(el("option", { value: x.id, text: x.title + " (" + x.exam.replace("_", " ") + ")" })); });
+        if (k) sl.value = k;
+      });
+      if (typeof bankSeriesChanged === "function") bankSeriesChanged();
     };
 
     var drawAttempts = function () {
@@ -1316,6 +1348,212 @@
       document.body.append(link); link.click(); link.remove();
     });
 
+    // ---------- Question bank ----------
+    var EXAM_NAME = { JEE_MAIN: "JEE Main", JEE_ADV: "JEE Advanced", NEET: "NEET", CBSE: "CBSE", ISC: "ISC", ICSE: "ICSE" };
+    var SERIES_EXAMS = { JEE_MAIN: ["JEE_MAIN"], JEE_ADV: ["JEE_ADV", "JEE_MAIN"], NEET: ["NEET"], BOARDS: ["CBSE", "ISC", "ICSE"] };
+    var LETTERS = "ABCDE";
+    var B = { facets: [], offset: 0, rows: [] };
+    var answerText = function (q) {
+      if (q.type === "numerical") return q.answer.value + (q.answer.tol ? " ± " + q.answer.tol : "");
+      return q.answer.map(function (i) { return LETTERS[i]; }).join(", ");
+    };
+    var cut = function (t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+    var fillSelect = function (sel, values, first, keep) {
+      var k = keep === undefined ? sel.value : keep;
+      sel.innerHTML = ""; sel.append(el("option", { value: "", text: first }));
+      values.forEach(function (v) { sel.append(el("option", { value: v[0], text: v[1] })); });
+      sel.value = values.some(function (v) { return String(v[0]) === String(k); }) ? k : "";
+    };
+    var uniq = function (arr) { return arr.filter(function (v, i) { return arr.indexOf(v) === i; }); };
+
+    // Browse
+    var bf = $("[data-bank-filters]", root);
+    var bankQuery = function () {
+      var d = formData(bf), qs = Object.keys(d).filter(function (k) { return d[k]; }).map(function (k) { return k + "=" + encodeURIComponent(d[k]); });
+      return qs.join("&");
+    };
+    var drawFilters = function () {
+      var f = formData(bf), fa = B.facets;
+      fillSelect(bf.elements.exam, uniq(fa.map(function (x) { return x.exam; })).map(function (e) { return [e, EXAM_NAME[e] || e]; }), "All exams");
+      var narrowed = fa.filter(function (x) { return (!f.exam || x.exam === f.exam) && (!f.class || x.class === f.class); });
+      fillSelect(bf.elements.subject, uniq(narrowed.map(function (x) { return x.subject; })).map(function (v) { return [v, v]; }), "All subjects");
+      fillSelect(bf.elements.chapter, uniq(narrowed.filter(function (x) { return !f.subject || x.subject === f.subject; }).map(function (x) { return x.chapter; })).map(function (v) { return [v, v]; }), "All chapters");
+    };
+    var loadBank = function (more) {
+      B.offset = more ? B.offset + 50 : 0;
+      return api("/api/admin/bank?" + bankQuery() + "&offset=" + B.offset).then(function (d) {
+        B.facets = d.facets; B.rows = more ? B.rows.concat(d.questions) : d.questions;
+        drawFilters(); drawBankTable(d); drawBuildChoices();
+      });
+    };
+    var drawBankTable = function (d) {
+      var by = d.byDifficulty || {};
+      $("[data-bank-total]", root).textContent = d.total + " question" + (d.total === 1 ? "" : "s") + (d.total ? " · by difficulty: " + [1, 2, 3, 4, 5].map(function (n) { return n + ": " + (by[n] || 0); }).join(", ") : "");
+      var t = $("[data-bank-table]", root); t.innerHTML = "";
+      t.append(el("thead", {}, [el("tr", {}, ["Question", "Exam · class", "Chapter · topic", "Level", "Answer", "Used", ""].map(function (h) { return el("th", { text: h }); }))]));
+      var tb = el("tbody");
+      if (!B.rows.length) tb.append(el("tr", {}, [el("td", { colspan: 7, text: d.total === 0 && !bankQuery() ? "The bank is empty. Upload a question sheet above." : "No questions match these filters." })]));
+      B.rows.forEach(function (q) {
+        tb.append(el("tr", {}, [
+          el("td", { class: "bank-q" }, [el("div", { class: "bank-body", text: cut(q.body, 220) }), el("span", { class: "muted small", text: (q.ext_id ? q.ext_id + " · " : "") + { single: "Single", multi: "Multiple", numerical: "Numerical" }[q.type] + (q.image ? " · picture " + q.image : "") + (q.source ? " · " + q.source : "") })]),
+          el("td", { text: (EXAM_NAME[q.exam] || q.exam) + " · " + q.class }),
+          el("td", {}, [el("span", { class: subjClass(q.subject), text: q.subject }), el("br"), el("span", { text: q.chapter }), q.topic ? el("span", { class: "muted small", text: " · " + q.topic }) : null]),
+          el("td", {}, [el("span", { class: "level-pill lv-" + q.difficulty, text: String(q.difficulty) })]),
+          el("td", { text: answerText(q) }),
+          el("td", { title: q.used_in || "", text: q.used ? q.used + "×" : "–" }),
+          el("td", {}, [el("button", { type: "button", class: "btn btn-outline btn-sm", text: "Delete", onclick: function () {
+            if (confirm("Delete this question from the bank? Tests already made from it keep their copy.")) api("/api/admin/bank/" + q.id, { method: "DELETE" }).then(function () { return loadBank(); }).catch(function (e) { note(e.message, true); });
+          } })]),
+        ]));
+      });
+      t.append(tb);
+      renderMath(t);
+      show($("[data-bank-more]", root), B.rows.length < d.total);
+    };
+    bf.addEventListener("submit", function (e) { e.preventDefault(); });
+    var filterTimer;
+    bf.addEventListener("change", function () { loadBank().catch(function (e) { note(e.message, true); }); });
+    bf.elements.q.addEventListener("input", function () { clearTimeout(filterTimer); filterTimer = setTimeout(function () { loadBank().catch(function () {}); }, 300); });
+    $("[data-bank-more]", root).addEventListener("click", function () { loadBank(true); });
+
+    // Upload: check (dry run), then save; then pictures.
+    var up = $("[data-bank-upload]", root), report = $("[data-bank-report]", root);
+    var sheet = null;
+    var readSheet = function (file) {
+      return Promise.all([import("/assets/js/xlsx-read.mjs"), file.arrayBuffer()]).then(function (r) { return r[0].readXlsx(r[1]); }).then(function (book) {
+        var qName = book.sheets.filter(function (n) { return /question/i.test(n); })[0] || book.sheets[0];
+        var tName = book.sheets.filter(function (n) { return /^\s*test\s*$/i.test(n); })[0];
+        return Promise.all([book.rows(qName), tName ? book.cells(tName) : null]).then(function (x) {
+          var testCells = x[1] && x[1].some(function (r) { return r && /title/i.test(r[0] || "") && r[1]; }) ? x[1] : null;
+          return { rows: x[0] || [], testCells: testCells, name: file.name };
+        });
+      });
+    };
+    up.elements.file.addEventListener("change", function () {
+      sheet = null; report.innerHTML = ""; show($("[data-bank-series-field]", root), false);
+      $("[data-bank-check]", root).textContent = "Check sheet";
+      var f = up.elements.file.files[0]; if (!f) return;
+      readSheet(f).then(function (s) { sheet = s; show($("[data-bank-series-field]", root), !!s.testCells); })
+        .catch(function (e) { setError(up, new Error("Couldn't read that file: " + e.message)); });
+    });
+    var showErrors = function (errs, count) {
+      report.innerHTML = "";
+      report.append(el("p", { class: "bank-bad", text: errs.length + " thing" + (errs.length === 1 ? "" : "s") + " to fix in " + count + " question" + (count === 1 ? "" : "s") + ". Nothing was saved." }));
+      var t = el("table", { class: "app-table bank-errors" }, [el("thead", {}, [el("tr", {}, ["Row", "Column", "Problem"].map(function (h) { return el("th", { text: h }); }))]),
+        el("tbody", {}, errs.slice(0, 200).map(function (e) { return el("tr", {}, [el("td", { text: e.row ? String(e.row) : (e.sheet || "–") }), el("td", { text: e.column || "–" }), el("td", { text: e.message })]); }))]);
+      report.append(el("div", { class: "table-wrap" }, [t]));
+    };
+    var pictures = function (images) {
+      if (!images || !images.length) return;
+      var names = uniq(images.map(function (x) { return x.image; }));
+      var ids = images.map(function (x) { return x.id; });
+      var status = el("p", { class: "muted small", text: names.length + " picture" + (names.length === 1 ? "" : "s") + " named in the sheet: " + cut(names.join(", "), 200) });
+      var pick = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: function (e) {
+        var fd = new FormData(); fd.append("ids", JSON.stringify(ids));
+        Array.prototype.forEach.call(e.target.files, function (f) { fd.append("files", f); });
+        api("/api/admin/bank/images", { method: "POST", body: fd }).then(function (r) {
+          status.textContent = "Uploaded " + r.saved.length + "." + (r.missing.length ? " Still missing: " + r.missing.join(", ") + "." : " All pictures are in.") + (r.unmatched.length ? " Not in the sheet (skipped): " + r.unmatched.join(", ") + "." : "");
+        }).catch(function (er) { status.textContent = er.message; });
+      } });
+      report.append(el("div", { class: "bank-pics" }, [status, el("button", { type: "button", class: "btn btn-outline btn-sm", text: "Upload the pictures", onclick: function () { pick.click(); } }), pick]));
+    };
+    onSubmit(up, function () {
+      if (!sheet) throw new Error("Choose a question sheet (.xlsx) first.");
+      var body = { rows: sheet.rows, testCells: sheet.testCells, seriesId: sheet.testCells ? Number(up.elements.seriesId.value) : null };
+      var confirmed = up.getAttribute("data-ready") === "1";
+      return api("/api/admin/bank/import", { method: "POST", body: Object.assign({ dryRun: !confirmed }, body) }).then(function (r) {
+        if (!confirmed) {
+          report.innerHTML = "";
+          var s = r.summary;
+          report.append(el("p", { class: "bank-good", text: "All " + s.total + " questions look right: " + s.added + " new" + (s.updates ? ", " + s.updates + " already in the bank (will be updated)" : "") + "." + (r.test ? " A test “" + r.test.title + "” (" + r.test.duration_min + " min) will be created, hidden until you publish it." : "") }));
+          up.setAttribute("data-ready", "1");
+          $("[data-bank-check]", root).textContent = "Save " + s.total + " question" + (s.total === 1 ? "" : "s") + (r.test ? " and create the test" : "");
+          return;
+        }
+        up.removeAttribute("data-ready"); $("[data-bank-check]", root).textContent = "Check sheet";
+        report.innerHTML = "";
+        report.append(el("p", { class: "bank-good", text: "Saved " + r.summary.total + " question" + (r.summary.total === 1 ? "" : "s") + " to the bank." + (r.test ? " Test “" + r.test.slug + "” created in " + r.test.series + " (hidden until you publish it on the Test series tab)." : "") }));
+        pictures(r.images);
+        up.elements.file.value = ""; sheet = null; show($("[data-bank-series-field]", root), false);
+        return Promise.all([loadBank(), reload()]);
+      }).catch(function (e) {
+        up.removeAttribute("data-ready"); $("[data-bank-check]", root).textContent = "Check sheet";
+        if (e.data && e.data.errors) { showErrors(e.data.errors, e.data.count || 0); return; }
+        throw e;
+      });
+    });
+
+    // Build a test
+    var bd = $("[data-bank-build]", root), picked = [];
+    var bankSeriesChanged = function () {
+      var s = S.series.filter(function (x) { return String(x.id) === bd.elements.seriesId.value; })[0];
+      var exams = s ? (SERIES_EXAMS[s.exam] || Object.keys(EXAM_NAME)) : Object.keys(EXAM_NAME);
+      var keep = bd.elements.exam.value;
+      bd.elements.exam.innerHTML = "";
+      exams.forEach(function (e) { bd.elements.exam.append(el("option", { value: e, text: EXAM_NAME[e] })); });
+      if (exams.indexOf(keep) !== -1) bd.elements.exam.value = keep;
+      drawBuildChoices();
+    };
+    var drawBuildChoices = function () {
+      var f = formData(bd);
+      var fa = B.facets.filter(function (x) { return x.exam === f.exam && (!f.class || x.class === f.class); });
+      fillSelect(bd.elements.subject, uniq(fa.map(function (x) { return x.subject; })).map(function (v) { return [v, v]; }), "All subjects");
+      var chs = {}; fa.filter(function (x) { return !bd.elements.subject.value || x.subject === bd.elements.subject.value; }).forEach(function (x) { chs[x.chapter] = (chs[x.chapter] || 0) + x.n; });
+      var box = $("[data-build-chapters]", root), ticked = $$("input:checked", box).map(function (i) { return i.value; });
+      box.innerHTML = "";
+      var names = Object.keys(chs).sort();
+      if (!names.length) box.append(el("p", { class: "muted small", text: "No questions for this exam and class yet." }));
+      names.forEach(function (c) { box.append(el("label", { class: "chip-check" }, [el("input", { type: "checkbox", value: c, checked: ticked.indexOf(c) !== -1 }), c + " (" + chs[c] + ")"])); });
+      var total = names.reduce(function (a, c) { return a + chs[c]; }, 0);
+      $("[data-build-available]", root).textContent = total ? total + " matching question" + (total === 1 ? "" : "s") + " in the bank." : "";
+    };
+    bd.elements.seriesId.addEventListener("change", bankSeriesChanged);
+    ["exam", "class", "subject"].forEach(function (n) { bd.elements[n].addEventListener("change", drawBuildChoices); });
+    var drawPicked = function () {
+      var box = $("[data-build-picked]", root); box.innerHTML = "";
+      show($("[data-build-final]", root), picked.length > 0);
+      if (!picked.length) return;
+      var byD = [0, 0, 0, 0, 0]; picked.forEach(function (q) { byD[q.difficulty - 1]++; });
+      box.append(el("p", { class: "bank-good", text: picked.length + " questions picked · levels 1–5: " + byD.join(" / ") }));
+      box.append(el("ol", { class: "picked-list" }, picked.map(function (q, i) {
+        return el("li", {}, [el("span", { class: "level-pill lv-" + q.difficulty, text: String(q.difficulty) }), el("span", { class: "picked-body", text: cut(q.body, 140) }),
+          el("span", { class: "muted small", text: q.chapter }),
+          el("button", { type: "button", class: "btn-link", text: "Remove", onclick: function () { picked.splice(i, 1); drawPicked(); } })]);
+      })));
+      renderMath(box);
+      if (!bd.elements.title.value) {
+        var chs = $$("[data-build-chapters] input:checked", root).map(function (x) { return x.value; });
+        bd.elements.title.value = chs.length === 1 ? chs[0] + ": chapter test" : "";
+      }
+    };
+    $("[data-build-pick]", root).addEventListener("click", function () {
+      var f = formData(bd), counts = {};
+      [1, 2, 3, 4, 5].forEach(function (n) { counts[n] = Number(f["d" + n]) || 0; });
+      if (!Object.keys(counts).some(function (k) { return counts[k]; })) { setError(bd, new Error("Say how many questions you want at one or more difficulty levels.")); return; }
+      setError(bd, null);
+      var chapters = $$("[data-build-chapters] input:checked", root).map(function (i) { return i.value; });
+      api("/api/admin/bank/pick", { method: "POST", body: { seriesId: Number(f.seriesId), exam: f.exam, class: f.class, subject: f.subject, chapters: chapters, counts: counts } }).then(function (r) {
+        if (!r.ids.length) { setError(bd, new Error("No questions match. Try fewer filters.")); picked = []; drawPicked(); return; }
+        // Fetch the picked questions' details in one go from the list endpoint (by exam), then keep the picked order.
+        var chunks = []; for (var i = 0; i < r.ids.length; i += 90) chunks.push(r.ids.slice(i, i + 90));
+        return Promise.all(chunks.map(function (c) { return api("/api/admin/bank?ids=" + c.join(",")); })).then(function (all) {
+          var byId = {}; all.forEach(function (d) { d.questions.forEach(function (q) { byId[q.id] = q; }); });
+          picked = r.ids.map(function (id) { return byId[id]; }).filter(Boolean);
+          drawPicked();
+          if (r.short.length) setError(bd, new Error("Not enough questions at " + r.short.map(function (x) { return "level " + x.difficulty + " (" + x.found + " of " + x.wanted + ")"; }).join(", ") + "."));
+        });
+      }).catch(function (e) { setError(bd, e); });
+    });
+    onSubmit(bd, function () {
+      var f = formData(bd);
+      if (!picked.length) throw new Error("Pick questions first.");
+      return api("/api/admin/bank/build", { method: "POST", body: { seriesId: Number(f.seriesId), title: f.title, duration_min: Number(f.duration), kind: f.kind, ids: picked.map(function (q) { return q.id; }) } }).then(function (r) {
+        note("Created “" + f.title + "” with " + r.questions + " questions in " + r.series + ". Publish it on the Test series tab when ready.");
+        picked = []; drawPicked(); bd.elements.title.value = "";
+        return Promise.all([reload(), loadBank()]);
+      });
+    });
+
     var ns = $("[data-new-series]", root);
     onSubmit(ns, function () {
       return api("/api/admin/series", { method: "POST", body: formData(ns) }).then(function () { ns.reset(); note("Series created."); return reload(); });
@@ -1334,6 +1572,7 @@
       if (!d.user) return toLogin();
       if (d.user.role !== "admin") { location.replace("/account/"); return; }
       return reload().then(function () {
+        loadBank().catch(function (e) { note(e.message, true); });
         show($("[data-loading]", root), false); show($("[data-tabs]", root), true);
         show($("[data-panel=students]", root), true);
       });

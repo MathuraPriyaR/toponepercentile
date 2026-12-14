@@ -27,6 +27,8 @@ module.exports = function (eleventyConfig) {
     "node_modules/katex/dist/fonts": "assets/vendor/katex/fonts",
   });
   eleventyConfig.addPassthroughCopy({ "src/static": "/" });
+  // The Staff panel reads question sheets in the browser with the same reader the tests use.
+  eleventyConfig.addPassthroughCopy({ "lib/xlsx-read.js": "assets/js/xlsx-read.mjs", "lib/sheet-format.js": "assets/js/sheet-format.mjs" });
 
   eleventyConfig.addFilter("digits", (s) => String(s || "").replace(/[^0-9]/g, ""));
   eleventyConfig.addFilter("tel", (s) => String(s || "").replace(/[^0-9+]/g, ""));

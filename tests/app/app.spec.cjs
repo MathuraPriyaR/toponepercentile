@@ -443,3 +443,78 @@ test.describe("student pages", () => {
     await expect(page.locator("[data-sub]")).toContainText("NEET");
   });
 });
+
+test.describe("question bank", () => {
+  const row = (n, o) => ({ __row: n + 1, Exam: "JEE Main", Class: "11", Subject: "Physics", Chapter: "Bank Chapter", Topic: "Bank topic", Difficulty: 2,
+    Type: "Single", Question: `[SAMPLE] Bank API question ${n}`, "Option A": "a", "Option B": "b", "Option C": "c", "Option D": "d", Answer: "B", Solution: "because", ...o });
+
+  test("sheet rows: problems listed by row, dry run saves nothing, Q ID re-upload updates", async () => {
+    const a = await client(ADMIN);
+    expect((await (await client(STUDENT)).post("/api/admin/bank/import", { data: { rows: [row(1)] } })).status()).toBe(403);
+    const bad = await a.post("/api/admin/bank/import", { data: { rows: [row(1, { Answer: "E" }), row(2, { Difficulty: 9 })] } });
+    expect(bad.status()).toBe(400);
+    const errs = (await bad.json()).errors;
+    expect(errs).toEqual(expect.arrayContaining([expect.objectContaining({ row: 2, column: "Answer" }), expect.objectContaining({ row: 3, column: "Difficulty" })]));
+    const rows = [row(1, { "Q ID": "SAMPLE-API-1" }), row(2, { Difficulty: 4, Type: "Numerical", "Option A": "", "Option B": "", "Option C": "", "Option D": "", Answer: "2.5", Tolerance: 0.1 }), row(3, { Subject: "Chemistry", Difficulty: 5 })];
+    const dry = await (await a.post("/api/admin/bank/import", { data: { rows, dryRun: true } })).json();
+    expect(dry.summary).toMatchObject({ total: 3, added: 3, updates: 0 });
+    const count = async () => (await (await a.get("/api/admin/bank?chapter=Bank%20Chapter")).json()).total;
+    expect(await count(), "dry run saves nothing").toBe(0);
+    const saved = await a.post("/api/admin/bank/import", { data: { rows } });
+    expect(saved.status()).toBe(201);
+    expect(await count()).toBe(3);
+    const again = await (await a.post("/api/admin/bank/import", { data: { rows: [row(1, { "Q ID": "SAMPLE-API-1", Question: "[SAMPLE] Bank API question 1 (edited)" })], dryRun: true } })).json();
+    expect(again.summary.updates, "same Q ID updates").toBe(1);
+    const list = await (await a.get("/api/admin/bank?chapter=Bank%20Chapter&difficulty=4")).json();
+    expect(list.total).toBe(1);
+    expect(list.questions[0].answer).toEqual({ value: 2.5, tol: 0.1 });
+  });
+
+  test("build a test from the bank: picks by difficulty, student never sees answers or source", async () => {
+    const a = await client(ADMIN);
+    const rows = [1, 2, 3, 4].map((n) => row(n, { Chapter: "Build Chapter", Question: `[SAMPLE] Build question ${n}`, Difficulty: n <= 2 ? 1 : 5, Source: "Secret source" }));
+    await a.post("/api/admin/bank/import", { data: { rows } });
+    const pick = await (await a.post("/api/admin/bank/pick", { data: { seriesId: 1, exam: "JEE_MAIN", chapters: ["Build Chapter"], counts: { 1: 2, 5: 3 } } })).json();
+    expect(pick.ids.length).toBe(4);
+    expect(pick.short).toEqual([{ difficulty: 5, wanted: 3, found: 2 }]);
+    expect((await a.post("/api/admin/bank/build", { data: { seriesId: 1, title: "Bank built test", duration_min: 10, kind: "chapter", ids: pick.ids } })).status()).toBe(201);
+    const t = (await (await a.get("/api/admin/series")).json()).series[0].tests.find((x) => x.title === "Bank built test");
+    expect(t.published, "hidden until published").toBeFalsy();
+    await a.patch(`/api/admin/tests/${t.id}`, { data: { published: true } });
+    const { s } = await approvedStudent("bank1@x.test");
+    const d = await (await s.post(`/api/tests/${t.id}/start`)).json();
+    expect(d.questions.length).toBe(4);
+    const text = JSON.stringify(d);
+    expect(text).not.toContain("Secret source");
+    for (const q of d.questions) { expect(q).not.toHaveProperty("answer"); expect(q).not.toHaveProperty("solution"); expect(q).not.toHaveProperty("difficulty"); }
+    await s.post(`/api/attempts/${d.attempt.id}/submit`);
+    const res = await (await s.get(`/api/attempts/${d.attempt.id}`)).json();
+    expect(Object.keys(res.breakdown.byDifficulty).sort()).toEqual(["1", "5"]);
+    expect(res.breakdown.byDifficulty["1"].total).toBe(2);
+    const an = await (await s.get("/api/analysis")).json();
+    const mine = an.attempts.find((x) => x.testId === t.id);
+    expect(mine.byDifficulty["5"]).toMatchObject({ total: 2, skipped: 2, lost: 8 });
+    const again = await (await a.post("/api/admin/bank/pick", { data: { seriesId: 1, exam: "JEE_MAIN", chapters: ["Build Chapter"], counts: { 1: 1 } } })).json();
+    expect(again.ids.length, "used questions are still allowed when nothing else is left").toBe(1);
+    await a.patch(`/api/admin/tests/${t.id}`, { data: { published: false } });
+  });
+
+  test("staff panel: upload a sheet, see the problems, then save and create the test", async ({ page }) => {
+    await uiLogin(page, ADMIN);
+    await page.goto("/staff/");
+    await page.click("[data-tab=bank]");
+    await page.setInputFiles("[data-bank-upload] input[type=file]", "tests/fixtures/sample-questions-errors.xlsx");
+    await page.click("[data-bank-check]");
+    await expect(page.locator(".bank-bad")).toContainText("2 things to fix");
+    await expect(page.locator(".bank-errors tbody tr").first()).toContainText("Answer");
+    await page.setInputFiles("[data-bank-upload] input[type=file]", "tests/fixtures/sample-questions.xlsx");
+    await expect(page.locator("[data-bank-series-field]")).toBeVisible();
+    await page.click("[data-bank-check]");
+    await expect(page.locator(".bank-good")).toContainText("All 5 questions look right");
+    await expect(page.locator("[data-bank-check]")).toHaveText("Save 5 questions and create the test");
+    await page.click("[data-bank-check]");
+    await expect(page.locator(".bank-good")).toContainText("Saved 5 questions");
+    await expect(page.locator("[data-bank-table] tbody tr", { hasText: "Sequences and Series" })).toHaveCount(1);
+    await expect(page.locator(".series-card td", { hasText: "Sample bank test" })).toHaveCount(1);
+  });
+});
