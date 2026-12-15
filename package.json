@@ -15,7 +15,10 @@
     "test:unit": "node --test tests/unit/",
     "test:app": "playwright test -c playwright.app.config.cjs",
     "build:worker": "wrangler pages functions build --outdir=./dist/worker --compatibility-date=2025-09-01",
-    "staff:add": "node scripts/add-staff.mjs"
+    "staff:add": "node scripts/add-staff.mjs",
+    "demo:add": "node scripts/demo-site.mjs add",
+    "demo:password": "node scripts/demo-site.mjs password",
+    "demo:remove": "node scripts/demo-site.mjs remove"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2",
