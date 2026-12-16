@@ -9,3 +9,7 @@ dist/
 
 # Personal helper scripts (not shared)
 add-staff.sh
+
+# Pilot output holds answers: it is written to ~/Documents/TOP pilot, never here
+pilot-out/
+*.pilot.xlsx

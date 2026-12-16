@@ -18,10 +18,12 @@
     "staff:add": "node scripts/add-staff.mjs",
     "demo:add": "node scripts/demo-site.mjs add",
     "demo:password": "node scripts/demo-site.mjs password",
-    "demo:remove": "node scripts/demo-site.mjs remove"
+    "demo:remove": "node scripts/demo-site.mjs remove",
+    "pilot": "node scripts/pilot/generate.mjs"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2",
+    "@anthropic-ai/sdk": "^1.21.0",
     "@playwright/test": "^1.65.2",
     "katex": "^0.19.1",
     "wrangler": "^4.86.0"
